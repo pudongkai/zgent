@@ -1,9 +1,6 @@
 services:
   free-code:
-    image: free-code:latest
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: free-code:latest   # 用 ./build-image.sh 预先构建；勿在此处触发 build
     # Keep stdin open and allocate a pseudo-TTY for interactive REPL
     stdin_open: true
     tty: true
