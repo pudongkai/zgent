@@ -1,23 +1,15 @@
-# ── Stage 1: Builder ──────────────────────────────────────────────────────────
-FROM zbyte.tencentcloudcr.com/cloudservice/node:18-bookworm-slim-chromium AS builder
+# ── free-code Docker image ─────────────────────────────────────────────────────
+#
+# Pre-build the Linux binary on the host before running docker build:
+#   bun run build:dev:full:linux       # cross-compiles to bun-linux-x64-baseline
+#   docker build -t free-code:latest .
+#
+# Or use the helper script:
+#   ./build-image.sh
+#
+# Why no builder stage: bun --compile requires AVX which QEMU (Apple Silicon)
+# does not support. Cross-compilation on the host avoids the issue entirely.
 
-# Install bun and git (git is needed for build version stamping)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    unzip \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN curl -fsSL https://bun.sh/install | bash
-ENV PATH="/root/.bun/bin:$PATH"
-
-WORKDIR /build
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile 2>/dev/null || bun install
-
-COPY . .
-RUN bun run build:dev:full
-
-# ── Stage 2: Runner ───────────────────────────────────────────────────────────
 FROM zbyte.tencentcloudcr.com/cloudservice/node:18-bookworm-slim-chromium
 
 # git: required by Claude Code file tools and version detection
@@ -25,7 +17,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /build/cli-dev /usr/local/bin/free-code
+# cli-linux: pre-built Linux x86_64 baseline binary (cross-compiled on host)
+# Build with: bun run build:dev:full:linux
+COPY cli-linux /usr/local/bin/free-code
 RUN chmod +x /usr/local/bin/free-code
 
 # Isolate config from host ~/.claude to avoid conflicts with official Claude Code

@@ -2,6 +2,8 @@ node_modules/
 dist/
 cli
 cli-dev
+cli-linux
+cli-arm
 openclaw/
 .env
 .env.secret

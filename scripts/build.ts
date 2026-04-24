@@ -109,13 +109,16 @@ for (let i = 0; i < args.length; i += 1) {
 }
 const features = [...featureSet]
 
-const outfile = compile
-  ? dev
-    ? './dist/cli-dev'
-    : './dist/cli'
-  : dev
-    ? './cli-dev'
-    : './cli'
+const outfileArg = args.find(a => a.startsWith('--outfile='))
+const outfile = outfileArg
+  ? outfileArg.slice('--outfile='.length)
+  : compile
+    ? dev
+      ? './dist/cli-dev'
+      : './dist/cli'
+    : dev
+      ? './cli-dev'
+      : './cli'
 const buildTime = new Date().toISOString()
 const version = dev ? getDevVersion(pkg.version) : pkg.version
 
@@ -158,13 +161,17 @@ const defines = {
   ),
 } as const
 
+// Allow cross-compilation: --bun-target=bun-linux-x64-baseline etc.
+const bunTargetArg = args.find(a => a.startsWith('--bun-target='))
+const bunTarget = bunTargetArg ? bunTargetArg.slice('--bun-target='.length) : 'bun'
+
 const cmd = [
   'bun',
   'build',
   './src/entrypoints/cli.tsx',
   '--compile',
   '--target',
-  'bun',
+  bunTarget,
   '--format',
   'esm',
   '--outfile',
