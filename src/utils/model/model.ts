@@ -109,6 +109,9 @@ export function getDefaultOpusModel(): ModelName {
   if (process.env.ANTHROPIC_DEFAULT_OPUS_MODEL) {
     return process.env.ANTHROPIC_DEFAULT_OPUS_MODEL
   }
+  if (getAPIProvider() === 'openaiCompatible') {
+    return process.env.OPENAI_DEFAULT_REASONING_MODEL || 'deepseek-reasoner'
+  }
   // 3P providers (Bedrock, Vertex, Foundry) — kept as a separate branch
   // even when values match, since 3P availability lags firstParty and
   // these will diverge again at the next model launch.
@@ -123,6 +126,9 @@ export function getDefaultSonnetModel(): ModelName {
   if (process.env.ANTHROPIC_DEFAULT_SONNET_MODEL) {
     return process.env.ANTHROPIC_DEFAULT_SONNET_MODEL
   }
+  if (getAPIProvider() === 'openaiCompatible') {
+    return process.env.OPENAI_DEFAULT_MODEL || 'deepseek-chat'
+  }
   // Default to Sonnet 4.5 for 3P since they may not have 4.6 yet
   if (getAPIProvider() !== 'firstParty') {
     return getModelStrings().sonnet45
@@ -134,6 +140,9 @@ export function getDefaultSonnetModel(): ModelName {
 export function getDefaultHaikuModel(): ModelName {
   if (process.env.ANTHROPIC_DEFAULT_HAIKU_MODEL) {
     return process.env.ANTHROPIC_DEFAULT_HAIKU_MODEL
+  }
+  if (getAPIProvider() === 'openaiCompatible') {
+    return process.env.OPENAI_DEFAULT_FAST_MODEL || 'glm-4.5-air'
   }
 
   // Haiku 4.5 is available on all platforms (first-party, Foundry, Bedrock, Vertex)
@@ -278,6 +287,18 @@ export function firstPartyNameToCanonical(name: ModelName): ModelShortName {
   if (name.includes('gpt-5.3-codex')) {
     return 'gpt-5.3-codex'
   }
+  if (name.includes('deepseek-reasoner')) {
+    return 'deepseek-reasoner'
+  }
+  if (name.includes('deepseek-chat')) {
+    return 'deepseek-chat'
+  }
+  if (name.includes('glm-4.5-air')) {
+    return 'glm-4.5-air'
+  }
+  if (name.includes('glm-4.5')) {
+    return 'glm-4.5'
+  }
   const match = name.match(/(claude-(\d+-\d+-)?\w+)/)
   if (match && match[1]) {
     return match[1]
@@ -374,6 +395,10 @@ export function getPublicModelDisplayName(model: ModelName): string | null {
     if (model === 'gpt-5.1-codex-max') return 'Codex 5.1 Max'
     if (model === 'gpt-5.4') return 'GPT 5.4'
     if (model === 'gpt-5.2') return 'GPT 5.2'
+    if (model === 'deepseek-chat') return 'DeepSeek Chat'
+    if (model === 'deepseek-reasoner') return 'DeepSeek Reasoner'
+    if (model === 'glm-4.5') return 'GLM 4.5'
+    if (model === 'glm-4.5-air') return 'GLM 4.5 Air'
     return model
   }
 
@@ -657,6 +682,18 @@ export function getMarketingNameForModel(modelId: string): string | undefined {
   }
   if (canonical.includes('gpt-5.3-codex')) {
     return 'GPT-5.3 Codex'
+  }
+  if (canonical.includes('deepseek-reasoner')) {
+    return 'DeepSeek Reasoner'
+  }
+  if (canonical.includes('deepseek-chat')) {
+    return 'DeepSeek Chat'
+  }
+  if (canonical.includes('glm-4.5-air')) {
+    return 'GLM 4.5 Air'
+  }
+  if (canonical.includes('glm-4.5')) {
+    return 'GLM 4.5'
   }
 
   return undefined

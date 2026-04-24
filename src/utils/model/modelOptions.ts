@@ -237,6 +237,42 @@ function getGpt54MiniOption(): ModelOption {
   }
 }
 
+function getDeepSeekChatOption(): ModelOption {
+  return {
+    value: 'deepseek-chat',
+    label: 'DeepSeek Chat',
+    description: 'DeepSeek Chat · General purpose coding and reasoning',
+    descriptionForModel: 'DeepSeek Chat - balanced model for daily coding tasks',
+  }
+}
+
+function getDeepSeekReasonerOption(): ModelOption {
+  return {
+    value: 'deepseek-reasoner',
+    label: 'DeepSeek Reasoner',
+    description: 'DeepSeek Reasoner · Strong multi-step reasoning',
+    descriptionForModel: 'DeepSeek Reasoner - stronger chain-of-thought style reasoning',
+  }
+}
+
+function getGlm45Option(): ModelOption {
+  return {
+    value: 'glm-4.5',
+    label: 'GLM 4.5',
+    description: 'GLM 4.5 · General purpose model',
+    descriptionForModel: 'GLM 4.5 - general purpose model via OpenAI-compatible API',
+  }
+}
+
+function getGlm45AirOption(): ModelOption {
+  return {
+    value: 'glm-4.5-air',
+    label: 'GLM 4.5 Air',
+    description: 'GLM 4.5 Air · Faster and lighter',
+    descriptionForModel: 'GLM 4.5 Air - lighter model for latency-sensitive workloads',
+  }
+}
+
 function getMaxOpusOption(fastMode = false): ModelOption {
   return {
     value: 'opus',
@@ -323,6 +359,16 @@ function getModelOptionsBase(fastMode = false): ModelOption[] {
       getGpt54Option(),
       getGpt53CodexOption(),
       getGpt54MiniOption(),
+    ]
+  }
+
+  if (getAPIProvider() === 'openaiCompatible') {
+    return [
+      getDefaultOptionForUser(),
+      getDeepSeekChatOption(),
+      getDeepSeekReasonerOption(),
+      getGlm45Option(),
+      getGlm45AirOption(),
     ]
   }
 

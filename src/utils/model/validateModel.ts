@@ -49,6 +49,13 @@ export async function validateModel(
     return { valid: true }
   }
 
+  // OpenAI-compatible provider: skip Anthropic API validation entirely,
+  // the remote endpoint will reject an invalid model at call time.
+  if (getAPIProvider() === 'openaiCompatible') {
+    validModelCache.set(normalizedModel, true)
+    return { valid: true }
+  }
+
   // Check if it matches ANTHROPIC_CUSTOM_MODEL_OPTION (pre-validated by the user)
   if (normalizedModel === process.env.ANTHROPIC_CUSTOM_MODEL_OPTION) {
     return { valid: true }

@@ -36,6 +36,7 @@ import {
   isEnvTruthy,
 } from '../../utils/envUtils.js'
 import { createCodexFetch } from './codex-fetch-adapter.js'
+import { createOpenAICompatibleFetch } from './openai-compatible-fetch-adapter.js'
 
 /**
  * Environment variables for different client types:
@@ -318,6 +319,43 @@ export async function getAnthropicClient({
       }
       return new Anthropic(clientConfig)
     }
+  }
+
+  // ── OpenAI-compatible provider (DeepSeek/GLM/vLLM/LiteLLM etc.) ─────────────
+  if (getAPIProvider() === 'openaiCompatible') {
+    const openAIKey =
+      process.env.OPENAI_API_KEY ||
+      process.env.DEEPSEEK_API_KEY ||
+      process.env.GLM_API_KEY
+
+    const openAIBaseUrl =
+      process.env.OPENAI_BASE_URL ||
+      process.env.ANTHROPIC_BASE_URL
+
+    if (!openAIKey) {
+      throw new Error(
+        'OPENAI_API_KEY is required when CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1 (or set DEEPSEEK_API_KEY / GLM_API_KEY)',
+      )
+    }
+
+    if (!openAIBaseUrl) {
+      throw new Error(
+        'OPENAI_BASE_URL is required when CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1 (e.g. https://api.deepseek.com/v1)',
+      )
+    }
+
+    const openAIFetch = createOpenAICompatibleFetch({
+      apiKey: openAIKey,
+      baseUrl: openAIBaseUrl,
+    })
+
+    const clientConfig: ConstructorParameters<typeof Anthropic>[0] = {
+      apiKey: 'openai-compatible-placeholder',
+      ...ARGS,
+      fetch: openAIFetch as unknown as typeof globalThis.fetch,
+      ...(isDebugToStdErr() && { logger: createStderrLogger() }),
+    }
+    return new Anthropic(clientConfig)
   }
 
   // Determine authentication method based on available tokens

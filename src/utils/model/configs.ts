@@ -1,7 +1,7 @@
 import type { ModelName } from './model.js'
 import type { APIProvider } from './providers.js'
 
-export type ModelConfig = Record<APIProvider, ModelName>
+export type ModelConfig = Partial<Record<APIProvider, ModelName>>
 
 // @[MODEL LAUNCH]: Add a new CLAUDE_*_CONFIG constant here. Double check the correct model strings
 // here since the pattern may change.
@@ -119,6 +119,23 @@ export const GPT_5_4_MINI_CONFIG = {
   openai: 'gpt-5.4-mini',
 } as const satisfies ModelConfig
 
+// OpenAI-compatible models (only valid for openaiCompatible provider)
+export const DEEPSEEK_CHAT_CONFIG = {
+  openaiCompatible: 'deepseek-chat',
+} as const satisfies ModelConfig
+
+export const DEEPSEEK_REASONER_CONFIG = {
+  openaiCompatible: 'deepseek-reasoner',
+} as const satisfies ModelConfig
+
+export const GLM_4_5_CONFIG = {
+  openaiCompatible: 'glm-4.5',
+} as const satisfies ModelConfig
+
+export const GLM_4_5_AIR_CONFIG = {
+  openaiCompatible: 'glm-4.5-air',
+} as const satisfies ModelConfig
+
 // @[MODEL LAUNCH]: Register the new config here.
 export const ALL_MODEL_CONFIGS = {
   haiku35: CLAUDE_3_5_HAIKU_CONFIG,
@@ -136,6 +153,10 @@ export const ALL_MODEL_CONFIGS = {
   gpt54: GPT_5_4_CONFIG,
   gpt53codex: GPT_5_3_CODEX_CONFIG,
   gpt54mini: GPT_5_4_MINI_CONFIG,
+  deepseekchat: DEEPSEEK_CHAT_CONFIG,
+  deepseekreasoner: DEEPSEEK_REASONER_CONFIG,
+  glm45: GLM_4_5_CONFIG,
+  glm45air: GLM_4_5_AIR_CONFIG,
 } as const satisfies Record<string, ModelConfig>
 
 export type ModelKey = keyof typeof ALL_MODEL_CONFIGS

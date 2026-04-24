@@ -104,6 +104,25 @@ export CLAUDE_CODE_USE_OPENAI=1
 free-code
 ```
 
+### OpenAI-Compatible (DeepSeek, GLM, vLLM, LiteLLM …)
+
+Any provider that exposes an OpenAI-compatible `/v1/chat/completions` endpoint.
+
+| Model | ID |
+|---|---|
+| DeepSeek Chat | `deepseek-chat` |
+| DeepSeek Reasoner | `deepseek-reasoner` |
+| GLM 4.5 | `glm-4.5` |
+| GLM 4.5 Air | `glm-4.5-air` |
+
+```bash
+export CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1
+export OPENAI_API_KEY="your-api-key"          # or DEEPSEEK_API_KEY / GLM_API_KEY
+export OPENAI_BASE_URL="https://api.deepseek.com/v1"
+# GLM: export OPENAI_BASE_URL="https://open.bigmodel.cn/api/paas/v4"
+free-code
+```
+
 ### AWS Bedrock
 
 Route requests through your AWS account via Amazon Bedrock.
@@ -153,9 +172,38 @@ Supports custom deployment IDs as model names.
 |---|---|---|
 | Anthropic (default) | -- | `ANTHROPIC_API_KEY` or OAuth |
 | OpenAI Codex | `CLAUDE_CODE_USE_OPENAI=1` | OAuth via OpenAI |
+| OpenAI-Compatible | `CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1` | `OPENAI_API_KEY` + `OPENAI_BASE_URL` |
 | AWS Bedrock | `CLAUDE_CODE_USE_BEDROCK=1` | AWS credentials |
 | Google Vertex AI | `CLAUDE_CODE_USE_VERTEX=1` | `gcloud` ADC |
 | Anthropic Foundry | `CLAUDE_CODE_USE_FOUNDRY=1` | `ANTHROPIC_FOUNDRY_API_KEY` |
+
+### Switching Providers with cc-switch
+
+[cc-switch](https://github.com/farion1231/cc-switch) is a desktop app that manages multiple provider profiles and switches between them without manual file editing. It works by writing provider configuration into `~/.claude/settings.json`'s `env` block, which Claude Code reads on startup and injects into `process.env`.
+
+To use cc-switch with the OpenAI-Compatible provider, create a profile with the following environment variables:
+
+| Variable | Value |
+|---|---|
+| `CLAUDE_CODE_USE_OPENAI_COMPATIBLE` | `1` |
+| `OPENAI_API_KEY` | Your API key (or use `DEEPSEEK_API_KEY` / `GLM_API_KEY`) |
+| `OPENAI_BASE_URL` | Provider endpoint (e.g. `https://api.deepseek.com/v1`) |
+
+Equivalent `~/.claude/settings.json` fragment (for manual setup or other switcher tools):
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_USE_OPENAI_COMPATIBLE": "1",
+    "OPENAI_API_KEY": "sk-xxx",
+    "OPENAI_BASE_URL": "https://api.deepseek.com/v1"
+  }
+}
+```
+
+After switching, restart free-code for the new provider to take effect.
+
+> **How it works internally**: `src/utils/managedEnv.ts` calls `Object.assign(process.env, settings.env)` at startup, so any key written to `settings.json → env` is equivalent to setting that environment variable before launch. cc-switch leverages this mechanism to swap provider configs atomically (temp-file + rename) without touching the running process.
 
 ---
 
