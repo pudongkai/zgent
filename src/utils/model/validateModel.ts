@@ -27,6 +27,13 @@ export async function validateModel(
     return { valid: false, error: 'Model name cannot be empty' }
   }
 
+  // Custom Anthropic-compatible endpoint (e.g. DashScope, LiteLLM proxy):
+  // skip all local validation — the remote gateway owns model validation.
+  if (process.env.ANTHROPIC_BASE_URL) {
+    validModelCache.set(normalizedModel, true)
+    return { valid: true }
+  }
+
   // Check against availableModels allowlist before any API call
   if (!isModelAllowed(normalizedModel)) {
     return {
