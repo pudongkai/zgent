@@ -38,6 +38,7 @@ services:
   shell:
     <<: *base
     entrypoint: ["/bin/bash"]
+    command: []   # 清除 Dockerfile CMD，避免 --dangerously-skip-permissions 透传给 bash
 
 volumes:
   free-code-config:

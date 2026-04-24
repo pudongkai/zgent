@@ -29,4 +29,4 @@ ENV TERM=xterm-256color
 WORKDIR /workspace
 
 ENTRYPOINT ["free-code"]
-CMD []
+CMD ["--dangerously-skip-permissions"]
