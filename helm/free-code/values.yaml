@@ -1,0 +1,78 @@
+image:
+  repository: free-code
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# ── Provider ──────────────────────────────────────────────────────────────────
+# Choose ONE provider. For private deployments (GLM / DeepSeek) use
+# openaiCompatible. Two ways to supply credentials:
+#   A) existingSecret (recommended for production)
+#   B) inline apiKey / baseUrl (dev / quick-start only)
+provider:
+  # ── OpenAI-Compatible: private GLM / DeepSeek (default for this build) ──────
+  openaiCompatible:
+    enabled: true
+
+    # ── Option A: reference an existing k8s Secret ───────────────────────────
+    # kubectl create secret generic free-code-llm \
+    #   --from-literal=OPENAI_API_KEY=xxx \
+    #   --from-literal=OPENAI_BASE_URL=http://glm.internal/v1
+    existingSecret: ""          # Secret name; if set, inline values below are ignored
+
+    # ── Option B: inline values (dev / testing only) ─────────────────────────
+    apiKey: ""                  # OPENAI_API_KEY
+    baseUrl: ""                 # e.g. http://glm.internal/v1  or  http://deepseek.internal/v1
+
+    # Model name mapping (optional — defaults work for most private deployments)
+    defaultModel: ""            # OPENAI_DEFAULT_MODEL        (maps to "sonnet" slot)
+    defaultReasoningModel: ""   # OPENAI_DEFAULT_REASONING_MODEL (maps to "opus" slot)
+    defaultFastModel: ""        # OPENAI_DEFAULT_FAST_MODEL   (maps to "haiku" slot)
+
+  # ── Anthropic direct API ─────────────────────────────────────────────────────
+  anthropic:
+    enabled: false
+    existingSecret: ""          # must contain key: ANTHROPIC_API_KEY
+    apiKey: ""
+
+  # ── AWS Bedrock ───────────────────────────────────────────────────────────────
+  bedrock:
+    enabled: false
+    existingSecret: ""          # must contain: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+    region: "us-east-1"
+    accessKeyId: ""
+    secretAccessKey: ""
+
+# ── Storage ───────────────────────────────────────────────────────────────────
+workspace:
+  enabled: true
+  storageClass: ""
+  size: 10Gi
+  accessMode: ReadWriteOnce
+  existingClaim: ""
+
+config:
+  storageClass: ""
+  size: 1Gi
+  accessMode: ReadWriteOnce
+  existingClaim: ""
+
+# ── Resources ─────────────────────────────────────────────────────────────────
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+
+# ── Runtime ───────────────────────────────────────────────────────────────────
+# Default: keep pod alive for kubectl exec interactive use.
+# One-shot example: args: ["-p", "explain this repo"]
+command: []
+args: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

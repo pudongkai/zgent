@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "free-code.name" . }}
+  labels:
+    {{- include "free-code.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: free-code
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "free-code.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: free-code
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Keep stdin open and allocate a TTY so kubectl exec -it works
+          stdin: true
+          tty: true
+          # Default: keep the container alive with a shell.
+          # Override command/args in values.yaml for one-shot tasks.
+          {{- if .Values.command }}
+          command: {{ toJson .Values.command }}
+          {{- else }}
+          command: ["/bin/bash", "-c", "free-code || exec bash"]
+          {{- end }}
+          {{- if .Values.args }}
+          args: {{ toJson .Values.args }}
+          {{- end }}
+          env:
+            - name: CLAUDE_CONFIG_DIR
+              value: /config
+            - name: TERM
+              value: xterm-256color
+          envFrom:
+            - secretRef:
+                name: {{ include "free-code.secretRef" . }}
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: config
+              mountPath: /config
+          workingDir: /workspace
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: {{ include "free-code.workspacePvcName" . }}
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ include "free-code.configPvcName" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

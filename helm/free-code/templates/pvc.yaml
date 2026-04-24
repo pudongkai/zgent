@@ -1,0 +1,35 @@
+{{- if and .Values.workspace.enabled (not .Values.workspace.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "free-code.name" . }}-workspace
+  labels:
+    {{- include "free-code.labels" . | nindent 4 }}
+spec:
+  {{- if .Values.workspace.storageClass }}
+  storageClassName: {{ .Values.workspace.storageClass }}
+  {{- end }}
+  accessModes:
+    - {{ .Values.workspace.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.workspace.size }}
+{{- end }}
+---
+{{- if not .Values.config.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "free-code.name" . }}-config
+  labels:
+    {{- include "free-code.labels" . | nindent 4 }}
+spec:
+  {{- if .Values.config.storageClass }}
+  storageClassName: {{ .Values.config.storageClass }}
+  {{- end }}
+  accessModes:
+    - {{ .Values.config.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.config.size }}
+{{- end }}

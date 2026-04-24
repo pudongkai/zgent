@@ -1,0 +1,41 @@
+services:
+  free-code:
+    image: free-code:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Keep stdin open and allocate a pseudo-TTY for interactive REPL
+    stdin_open: true
+    tty: true
+    # Credentials are loaded from .env (or the file pointed to by ENV_FILE).
+    # For private deployments, create a separate file that is NOT committed:
+    #   cp .env.example .env.secret   # fill in real keys
+    #   ENV_FILE=.env.secret docker compose run --rm free-code
+    env_file:
+      - path: ${ENV_FILE:-.env}
+        required: false
+    environment:
+      # Values below override anything in env_file when explicitly set in
+      # the calling shell, allowing per-command overrides without editing files.
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - CLAUDE_CODE_USE_OPENAI_COMPATIBLE=${CLAUDE_CODE_USE_OPENAI_COMPATIBLE:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
+      - OPENAI_DEFAULT_MODEL=${OPENAI_DEFAULT_MODEL:-}
+      - OPENAI_DEFAULT_REASONING_MODEL=${OPENAI_DEFAULT_REASONING_MODEL:-}
+      - OPENAI_DEFAULT_FAST_MODEL=${OPENAI_DEFAULT_FAST_MODEL:-}
+      - CLAUDE_CODE_USE_BEDROCK=${CLAUDE_CODE_USE_BEDROCK:-}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      # Config isolation
+      - CLAUDE_CONFIG_DIR=/config
+    volumes:
+      # Mount current project (or WORKSPACE env var) as working directory
+      - ${WORKSPACE:-.}:/workspace
+      # Persist Claude config (sessions, history, settings)
+      - free-code-config:/config
+    working_dir: /workspace
+
+volumes:
+  free-code-config:
