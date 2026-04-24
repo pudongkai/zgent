@@ -4,13 +4,8 @@ services:
     # Keep stdin open and allocate a pseudo-TTY for interactive REPL
     stdin_open: true
     tty: true
-    # Credentials are loaded from .env (or the file pointed to by ENV_FILE).
-    # For private deployments, create a separate file that is NOT committed:
-    #   cp .env.example .env.secret   # fill in real keys
-    #   ENV_FILE=.env.secret docker compose run --rm free-code
-    env_file:
-      - path: ${ENV_FILE:-.env}
-        required: false
+    # Docker Compose auto-loads .env from the project directory for ${VAR} substitution.
+    # For a separate credentials file: ENV_FILE=.env.secret docker compose run --rm free-code
     environment:
       # Values below override anything in env_file when explicitly set in
       # the calling shell, allowing per-command overrides without editing files.
