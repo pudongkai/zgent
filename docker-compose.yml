@@ -1,37 +1,43 @@
+# x-base: shared config for all services (YAML anchor)
+x-base: &base
+  image: free-code:latest   # 用 ./build-image.sh 预先构建
+  stdin_open: true
+  tty: true
+  # Docker Compose auto-loads .env from the project directory for ${VAR} substitution.
+  # For a separate credentials file: ENV_FILE=.env.secret docker compose run --rm free-code
+  environment:
+    - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-}
+    - ANTHROPIC_DEFAULT_SONNET_MODEL=${ANTHROPIC_DEFAULT_SONNET_MODEL:-}
+    - ANTHROPIC_DEFAULT_OPUS_MODEL=${ANTHROPIC_DEFAULT_OPUS_MODEL:-}
+    - ANTHROPIC_DEFAULT_HAIKU_MODEL=${ANTHROPIC_DEFAULT_HAIKU_MODEL:-}
+    - CLAUDE_CODE_USE_OPENAI_COMPATIBLE=${CLAUDE_CODE_USE_OPENAI_COMPATIBLE:-}
+    - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
+    - OPENAI_DEFAULT_MODEL=${OPENAI_DEFAULT_MODEL:-}
+    - OPENAI_DEFAULT_REASONING_MODEL=${OPENAI_DEFAULT_REASONING_MODEL:-}
+    - OPENAI_DEFAULT_FAST_MODEL=${OPENAI_DEFAULT_FAST_MODEL:-}
+    - CLAUDE_CODE_USE_BEDROCK=${CLAUDE_CODE_USE_BEDROCK:-}
+    - AWS_REGION=${AWS_REGION:-us-east-1}
+    - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+    - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+    - CLAUDE_CONFIG_DIR=/config
+  volumes:
+    - ${WORKSPACE:-.}:/workspace
+    - free-code-config:/config
+  working_dir: /workspace
+
 services:
+  # 直接启动 free-code REPL
+  # docker compose run --rm free-code
   free-code:
-    image: free-code:latest   # 用 ./build-image.sh 预先构建；勿在此处触发 build
-    # Keep stdin open and allocate a pseudo-TTY for interactive REPL
-    stdin_open: true
-    tty: true
-    # Docker Compose auto-loads .env from the project directory for ${VAR} substitution.
-    # For a separate credentials file: ENV_FILE=.env.secret docker compose run --rm free-code
-    environment:
-      # Values below override anything in env_file when explicitly set in
-      # the calling shell, allowing per-command overrides without editing files.
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-}
-      - ANTHROPIC_DEFAULT_SONNET_MODEL=${ANTHROPIC_DEFAULT_SONNET_MODEL:-}
-      - ANTHROPIC_DEFAULT_OPUS_MODEL=${ANTHROPIC_DEFAULT_OPUS_MODEL:-}
-      - ANTHROPIC_DEFAULT_HAIKU_MODEL=${ANTHROPIC_DEFAULT_HAIKU_MODEL:-}
-      - CLAUDE_CODE_USE_OPENAI_COMPATIBLE=${CLAUDE_CODE_USE_OPENAI_COMPATIBLE:-}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
-      - OPENAI_DEFAULT_MODEL=${OPENAI_DEFAULT_MODEL:-}
-      - OPENAI_DEFAULT_REASONING_MODEL=${OPENAI_DEFAULT_REASONING_MODEL:-}
-      - OPENAI_DEFAULT_FAST_MODEL=${OPENAI_DEFAULT_FAST_MODEL:-}
-      - CLAUDE_CODE_USE_BEDROCK=${CLAUDE_CODE_USE_BEDROCK:-}
-      - AWS_REGION=${AWS_REGION:-us-east-1}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
-      # Config isolation
-      - CLAUDE_CONFIG_DIR=/config
-    volumes:
-      # Mount current project (or WORKSPACE env var) as working directory
-      - ${WORKSPACE:-.}:/workspace
-      # Persist Claude config (sessions, history, settings)
-      - free-code-config:/config
-    working_dir: /workspace
+    <<: *base
+
+  # 先进入 bash，再手动运行 free-code
+  # docker compose run --rm shell
+  shell:
+    <<: *base
+    entrypoint: ["/bin/bash"]
 
 volumes:
   free-code-config:
