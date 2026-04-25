@@ -13,8 +13,17 @@
 FROM zbyte.tencentcloudcr.com/cloudservice/node:18-bookworm-slim-chromium
 
 # git: required by Claude Code file tools and version detection
+# python3 + python3-requests: skill scripts (inject.py etc.)
+# postgresql-client: psql used by demo data load scripts
+# curl + zip + unzip: cowbot_skill.sh iterating tool
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
+    python3 \
+    python3-requests \
+    postgresql-client \
+    curl \
+    zip \
+    unzip \
     && rm -rf /var/lib/apt/lists/*
 
 # cli-linux: pre-built Linux x86_64 baseline binary (cross-compiled on host)

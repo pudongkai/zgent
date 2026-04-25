@@ -6,6 +6,12 @@ FROM node:18-bookworm-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
+    python3 \
+    python3-requests \
+    postgresql-client \
+    curl \
+    zip \
+    unzip \
     && rm -rf /var/lib/apt/lists/*
 
 # cli-arm: 宿主机 bun 编译的 Linux ARM64 二进制
