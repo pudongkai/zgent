@@ -14,7 +14,8 @@ RUN chmod +x /usr/local/bin/free-code
 
 ENV CLAUDE_CONFIG_DIR=/config
 ENV TERM=xterm-256color
+ENV IS_SANDBOX=1
 
 WORKDIR /workspace
 ENTRYPOINT ["free-code"]
-CMD []
+CMD ["--dangerously-skip-permissions"]
