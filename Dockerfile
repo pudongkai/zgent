@@ -25,6 +25,8 @@ RUN chmod +x /usr/local/bin/free-code
 # Isolate config from host ~/.claude to avoid conflicts with official Claude Code
 ENV CLAUDE_CONFIG_DIR=/config
 ENV TERM=xterm-256color
+# Mark as sandbox so --dangerously-skip-permissions works when running as root
+ENV IS_SANDBOX=1
 
 WORKDIR /workspace
 
