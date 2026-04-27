@@ -9,12 +9,17 @@ import { Box, Text } from '../ink.js';
 import { getSSLErrorHint } from '../services/api/errorUtils.js';
 import { getUserAgent } from './http.js';
 import { logError } from './log.js';
+import { isFirstPartyAnthropicBaseUrl } from './model/providers.js';
 export interface PreflightCheckResult {
   success: boolean;
   error?: string;
   sslHint?: string;
 }
 async function checkEndpoints(): Promise<PreflightCheckResult> {
+  // 自定义 ANTHROPIC_BASE_URL 时跳过对 api.anthropic.com 的连通性检查
+  if (!isFirstPartyAnthropicBaseUrl()) {
+    return { success: true }
+  }
   try {
     const oauthConfig = getOauthConfig();
     const tokenUrl = new URL(oauthConfig.TOKEN_URL);
