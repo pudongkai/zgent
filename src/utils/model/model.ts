@@ -142,7 +142,13 @@ export function getDefaultHaikuModel(): ModelName {
     return process.env.ANTHROPIC_DEFAULT_HAIKU_MODEL
   }
   if (getAPIProvider() === 'openaiCompatible') {
-    return process.env.OPENAI_DEFAULT_FAST_MODEL || 'glm-4.5-air'
+    return process.env.OPENAI_DEFAULT_FAST_MODEL || process.env.OPENAI_DEFAULT_MODEL || 'deepseek-v4-flash'
+  }
+  // Custom ANTHROPIC_BASE_URL means a third-party provider (e.g. DashScope + GLM).
+  // That provider won't recognise claude-haiku-4-5, so fall back to the sonnet slot
+  // which the user has already mapped to their provider's model name.
+  if (process.env.ANTHROPIC_BASE_URL && process.env.ANTHROPIC_DEFAULT_SONNET_MODEL) {
+    return process.env.ANTHROPIC_DEFAULT_SONNET_MODEL
   }
 
   // Haiku 4.5 is available on all platforms (first-party, Foundry, Bedrock, Vertex)

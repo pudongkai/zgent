@@ -24,7 +24,7 @@ import {
 const inputSchema = lazySchema(() =>
   z.strictObject({
     url: z.string().url().describe('The URL to fetch content from'),
-    prompt: z.string().describe('The prompt to run on the fetched content'),
+    prompt: z.string().optional().default('Return the content').describe('The prompt to run on the fetched content'),
   }),
 )
 type InputSchema = ReturnType<typeof inputSchema>

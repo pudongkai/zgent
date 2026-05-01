@@ -19,7 +19,8 @@
     "build:dev:full:linux": "bun run ./scripts/build.ts --dev --feature-set=dev-full --bun-target=bun-linux-x64-baseline --outfile=cli-linux",
     "build:dev:full:arm": "bun run ./scripts/build.ts --dev --feature-set=dev-full --bun-target=bun-linux-arm64-baseline --outfile=cli-arm",
     "compile": "bun run ./scripts/build.ts --compile",
-    "dev": "bun run ./src/entrypoints/cli.tsx"
+    "dev": "bun run ./src/entrypoints/cli.tsx",
+    "test:adapter": "bun test src/services/api/openai-compatible-fetch-adapter.test.ts src/services/api/openai-compatible-fetch-adapter.simulation.test.ts"
   },
   "dependencies": {
     "@alcalzone/ansi-tokenize": "^0.3.0",

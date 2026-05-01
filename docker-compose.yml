@@ -1,6 +1,6 @@
 # x-base: shared config for all services (YAML anchor)
 x-base: &base
-  image: free-code:latest   # 用 ./build-image.sh 预先构建
+  image: free-code:dev-arm   # ARM 开发镜像，用 ./build-image.sh --dev-arm 构建
   stdin_open: true
   tty: true
   # Docker Compose auto-loads .env from the project directory for ${VAR} substitution.
@@ -17,6 +17,7 @@ x-base: &base
     - OPENAI_DEFAULT_MODEL=${OPENAI_DEFAULT_MODEL:-}
     - OPENAI_DEFAULT_REASONING_MODEL=${OPENAI_DEFAULT_REASONING_MODEL:-}
     - OPENAI_DEFAULT_FAST_MODEL=${OPENAI_DEFAULT_FAST_MODEL:-}
+    - DEBUG_OPENAI_ADAPTER=${DEBUG_OPENAI_ADAPTER:-}
     - CLAUDE_CODE_USE_BEDROCK=${CLAUDE_CODE_USE_BEDROCK:-}
     - AWS_REGION=${AWS_REGION:-us-east-1}
     - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}

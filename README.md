@@ -108,18 +108,27 @@ free-code
 
 Any provider that exposes an OpenAI-compatible `/v1/chat/completions` endpoint.
 
-| Model | ID |
-|---|---|
-| DeepSeek Chat | `deepseek-chat` |
-| DeepSeek Reasoner | `deepseek-reasoner` |
-| GLM 4.5 | `glm-4.5` |
-| GLM 4.5 Air | `glm-4.5-air` |
+| Provider | Model | ID |
+|---|---|---|
+| DeepSeek | V4 Flash (fast, default) | `deepseek-v4-flash` |
+| DeepSeek | V4 Pro (advanced) | `deepseek-v4-pro` |
+| GLM | GLM 4.5 | `glm-4.5` |
+| GLM | GLM 4.5 Air (fast) | `glm-4.5-air` |
+
+> **DeepSeek alias note**: `deepseek-chat` → `deepseek-v4-flash`, `deepseek-reasoner` → `deepseek-v4-flash` (thinking mode). Old names still accepted by the API.
 
 ```bash
 export CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1
-export OPENAI_API_KEY="your-api-key"          # or DEEPSEEK_API_KEY / GLM_API_KEY
+export OPENAI_API_KEY="your-api-key"
 export OPENAI_BASE_URL="https://api.deepseek.com/v1"
-# GLM: export OPENAI_BASE_URL="https://open.bigmodel.cn/api/paas/v4"
+export OPENAI_DEFAULT_MODEL="deepseek-v4-flash"
+# Optional: dedicate a lighter model for WebFetch content extraction.
+# If unset, falls back to OPENAI_DEFAULT_MODEL automatically.
+# export OPENAI_DEFAULT_FAST_MODEL="deepseek-v4-flash"
+
+# GLM:
+# export OPENAI_BASE_URL="https://open.bigmodel.cn/api/paas/v4"
+# export OPENAI_DEFAULT_MODEL="glm-4.5"
 free-code
 ```
 
@@ -273,17 +282,28 @@ bun run dev
 
 ### Environment Variables Reference
 
+#### Anthropic Protocol
+
 | Variable | Purpose |
 |---|---|
 | `ANTHROPIC_API_KEY` | Anthropic API key |
 | `ANTHROPIC_AUTH_TOKEN` | Auth token (alternative) |
-| `ANTHROPIC_MODEL` | Override default model |
-| `ANTHROPIC_BASE_URL` | Custom API endpoint |
-| `ANTHROPIC_DEFAULT_OPUS_MODEL` | Custom Opus model ID |
-| `ANTHROPIC_DEFAULT_SONNET_MODEL` | Custom Sonnet model ID |
-| `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Custom Haiku model ID |
+| `ANTHROPIC_BASE_URL` | Custom API endpoint (third-party Anthropic-compatible providers) |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL` | Model ID for Opus slot |
+| `ANTHROPIC_DEFAULT_SONNET_MODEL` | Model ID for Sonnet slot (main model) |
+| `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Model ID for Haiku slot (fast/internal calls). If unset and `ANTHROPIC_BASE_URL` points to a third-party provider, falls back to `ANTHROPIC_DEFAULT_SONNET_MODEL` automatically |
 | `CLAUDE_CODE_OAUTH_TOKEN` | OAuth token via env |
-| `CLAUDE_CODE_API_KEY_HELPER_TTL_MS` | API key helper cache TTL |
+
+#### OpenAI-Compatible Protocol
+
+| Variable | Purpose |
+|---|---|
+| `CLAUDE_CODE_USE_OPENAI_COMPATIBLE` | Set to `1` to enable |
+| `OPENAI_API_KEY` | API key |
+| `OPENAI_BASE_URL` | Provider endpoint (e.g. `https://api.deepseek.com/v1`) |
+| `OPENAI_DEFAULT_MODEL` | Main model ID (e.g. `deepseek-v4-flash`) |
+| `OPENAI_DEFAULT_REASONING_MODEL` | Reasoning/thinking model ID |
+| `OPENAI_DEFAULT_FAST_MODEL` | Lightweight model for internal calls (WebFetch content extraction etc.). If unset, falls back to `OPENAI_DEFAULT_MODEL` automatically |
 
 ---
 
