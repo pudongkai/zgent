@@ -237,41 +237,6 @@ function getGpt54MiniOption(): ModelOption {
   }
 }
 
-function getDeepSeekChatOption(): ModelOption {
-  return {
-    value: 'deepseek-chat',
-    label: 'DeepSeek Chat',
-    description: 'DeepSeek Chat · General purpose coding and reasoning',
-    descriptionForModel: 'DeepSeek Chat - balanced model for daily coding tasks',
-  }
-}
-
-function getDeepSeekReasonerOption(): ModelOption {
-  return {
-    value: 'deepseek-reasoner',
-    label: 'DeepSeek Reasoner',
-    description: 'DeepSeek Reasoner · Strong multi-step reasoning',
-    descriptionForModel: 'DeepSeek Reasoner - stronger chain-of-thought style reasoning',
-  }
-}
-
-function getGlm45Option(): ModelOption {
-  return {
-    value: 'glm-4.5',
-    label: 'GLM 4.5',
-    description: 'GLM 4.5 · General purpose model',
-    descriptionForModel: 'GLM 4.5 - general purpose model via OpenAI-compatible API',
-  }
-}
-
-function getGlm45AirOption(): ModelOption {
-  return {
-    value: 'glm-4.5-air',
-    label: 'GLM 4.5 Air',
-    description: 'GLM 4.5 Air · Faster and lighter',
-    descriptionForModel: 'GLM 4.5 Air - lighter model for latency-sensitive workloads',
-  }
-}
 
 function getMaxOpusOption(fastMode = false): ModelOption {
   return {
@@ -363,13 +328,24 @@ function getModelOptionsBase(fastMode = false): ModelOption[] {
   }
 
   if (getAPIProvider() === 'openaiCompatible') {
-    return [
-      getDefaultOptionForUser(),
-      getDeepSeekChatOption(),
-      getDeepSeekReasonerOption(),
-      getGlm45Option(),
-      getGlm45AirOption(),
-    ]
+    // Build options from the configured OPENAI_DEFAULT_* env vars so the
+    // picker shows the real model names in use.
+    const options: ModelOption[] = [getDefaultOptionForUser()]
+    const seen = new Set<string>()
+    const pushModel = (model: string, desc: string) => {
+      if (!seen.has(model)) {
+        seen.add(model)
+        options.push({
+          value: model,
+          label: model,
+          description: `${model} · ${desc}`,
+        })
+      }
+    }
+    pushModel(getDefaultSonnetModel(), 'Default chat model')
+    pushModel(getDefaultOpusModel(), 'Reasoning model')
+    pushModel(getDefaultHaikuModel(), 'Fast model')
+    return options
   }
 
   if (isClaudeAISubscriber()) {
