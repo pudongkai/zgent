@@ -58,6 +58,7 @@ import { normalizeMessagesForAPI } from './messages.js'
 import { getRuntimeMainLoopModel } from './model/model.js'
 import type { SettingSource } from './settings/constants.js'
 import { jsonStringify } from './slowOperations.js'
+import { getAPIProvider } from './model/providers.js'
 import { buildEffectiveSystemPrompt } from './systemPrompt.js'
 import type { Theme } from './theme.js'
 import { getCurrentUsage } from './tokens.js'
@@ -78,6 +79,12 @@ async function countTokensWithFallback(
   messages: Anthropic.Beta.Messages.BetaMessageParam[],
   tools: Anthropic.Beta.Messages.BetaToolUnion[],
 ): Promise<number | null> {
+  // OpenAI-style backends have no token counting endpoint, and the haiku
+  // fallback would send a real completion request per call; estimate locally.
+  const provider = getAPIProvider()
+  if (provider === 'openaiCompatible' || provider === 'openai') {
+    return roughTokenCountEstimation(jsonStringify({ messages, tools }))
+  }
   try {
     const result = await countMessagesTokensWithAPI(messages, tools)
     if (result !== null) {
