@@ -548,7 +548,7 @@ describe('createOpenAICompatibleFetch – full round-trip', () => {
     expect(passedThrough).toBe(true)
   })
 
-  test('DeepSeek API error (400) → error response forwarded', async () => {
+  test('DeepSeek API error (400) → invalid_request_error response', async () => {
     globalThis.fetch = mock(async () =>
       new Response(JSON.stringify({ error: { message: 'bad request', type: 'invalid_request_error' } }), {
         status: 400,
@@ -564,7 +564,7 @@ describe('createOpenAICompatibleFetch – full round-trip', () => {
 
     expect(res.status).toBe(400)
     const body = await res.json() as Record<string, unknown>
-    expect((body.error as Record<string, unknown>).type).toBe('api_error')
+    expect((body.error as Record<string, unknown>).type).toBe('invalid_request_error')
     expect(String((body.error as Record<string, unknown>).message)).toContain('400')
   })
 })

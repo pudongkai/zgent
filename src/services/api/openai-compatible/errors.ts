@@ -1,0 +1,115 @@
+const ERROR_TYPE_BY_STATUS: Record<number, string> = {
+  400: 'invalid_request_error',
+  401: 'authentication_error',
+  403: 'permission_error',
+  404: 'not_found_error',
+  413: 'request_too_large',
+  422: 'invalid_request_error',
+  429: 'rate_limit_error',
+  529: 'overloaded_error',
+}
+
+/** Headers the SDK and withRetry read to decide when to retry. */
+const FORWARDED_HEADERS = ['retry-after', 'retry-after-ms', 'x-should-retry']
+
+const CONTEXT_OVERFLOW_PATTERN =
+  /context length|context window|maximum context|too many tokens|prompt is too long|input is too long|exceeds the (?:model's )?(?:maximum )?context/i
+
+/** Each extractor returns [actualTokens, limitTokens] for a known server wording. */
+const TOKEN_COUNT_EXTRACTORS: Array<(m: string) => [string, string] | null> = [
+  // OpenAI / vLLM: "maximum context length is 8192 tokens. However, you requested 9000 tokens"
+  m => {
+    const r = m.match(
+      /maximum context length is (\d+) tokens[\s\S]*?(?:requested|has|resulted in)\s+(\d+)/i,
+    )
+    return r ? [r[2]!, r[1]!] : null
+  },
+  // SGLang: "The input (9000 tokens) is longer than the model's context length (8192 tokens)"
+  m => {
+    const r = m.match(/\((\d+) tokens\)[^(]*context length \((\d+) tokens\)/i)
+    return r ? [r[1]!, r[2]!] : null
+  },
+  m => {
+    const r = m.match(/(\d+)\s*tokens?\s*>\s*(\d+)/i)
+    return r ? [r[1]!, r[2]!] : null
+  },
+]
+
+export function errorTypeForStatus(status: number | undefined): string {
+  if (status === undefined) return 'api_error'
+  return ERROR_TYPE_BY_STATUS[status] ?? 'api_error'
+}
+
+function extractMessage(rawText: string): string {
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>
+    const err = parsed.error
+    if (err && typeof err === 'object') {
+      const msg = (err as Record<string, unknown>).message
+      if (typeof msg === 'string' && msg) return msg
+    }
+    if (typeof err === 'string' && err) return err
+    if (typeof parsed.message === 'string' && parsed.message) return parsed.message
+    if (typeof parsed.detail === 'string' && parsed.detail) return parsed.detail
+  } catch {
+    // not JSON; fall through to the raw text
+  }
+  return rawText || 'unknown error'
+}
+
+/**
+ * Rewrites context-overflow errors into the Anthropic wording so Claude
+ * Code's prompt-too-long handling (error message, reactive compact, token
+ * gap parsing) recognises them.
+ */
+export function rewriteContextOverflow(message: string): string | null {
+  if (!CONTEXT_OVERFLOW_PATTERN.test(message)) return null
+  for (const extract of TOKEN_COUNT_EXTRACTORS) {
+    const counts = extract(message)
+    if (counts) {
+      return `prompt is too long: ${counts[0]} tokens > ${counts[1]} maximum (${message})`
+    }
+  }
+  return `prompt is too long (${message})`
+}
+
+export function buildAnthropicErrorBody(
+  status: number | undefined,
+  rawText: string,
+): { type: 'error'; error: { type: string; message: string } } {
+  const message = extractMessage(rawText)
+  const overflow = rewriteContextOverflow(message)
+  if (overflow) {
+    return {
+      type: 'error',
+      error: { type: 'invalid_request_error', message: overflow },
+    }
+  }
+  return {
+    type: 'error',
+    error: {
+      type: errorTypeForStatus(status),
+      message: `OpenAI-compatible API error${status ? ` (${status})` : ''}: ${message}`,
+    },
+  }
+}
+
+export function buildAnthropicErrorResponse(
+  status: number,
+  rawText: string,
+  upstreamHeaders?: Headers,
+): Response {
+  const headers = new Headers({ 'Content-Type': 'application/json' })
+  for (const name of FORWARDED_HEADERS) {
+    const value = upstreamHeaders?.get(name)
+    if (value) headers.set(name, value)
+  }
+  const requestId = upstreamHeaders?.get('x-request-id')
+  if (requestId) headers.set('request-id', requestId)
+  const body = buildAnthropicErrorBody(status, rawText)
+  // A context overflow is a client error even when a gateway wraps it in a
+  // 5xx; keeping 5xx would make the SDK retry a request that cannot succeed.
+  const finalStatus =
+    body.error.type === 'invalid_request_error' && status >= 500 ? 400 : status
+  return new Response(JSON.stringify(body), { status: finalStatus, headers })
+}
