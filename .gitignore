@@ -8,3 +8,4 @@ openclaw/
 .env
 .env.secret
 .env.local
+docs/
