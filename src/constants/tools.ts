@@ -37,8 +37,8 @@ export const ALL_AGENT_DISALLOWED_TOOLS = new Set([
   TASK_OUTPUT_TOOL_NAME,
   EXIT_PLAN_MODE_V2_TOOL_NAME,
   ENTER_PLAN_MODE_TOOL_NAME,
-  // Allow Agent tool for agents when user is ant (enables nested agents)
-  ...(process.env.USER_TYPE === 'ant' ? [] : [AGENT_TOOL_NAME]),
+  // Agent tool is intentionally absent: sub-agents may spawn nested agents.
+  // Recursion is bounded by MAX_SPAWN_DEPTH in spawnLimits.ts.
   ASK_USER_QUESTION_TOOL_NAME,
   TASK_STOP_TOOL_NAME,
   // Prevent recursive workflow execution inside subagents.
@@ -68,6 +68,9 @@ export const ASYNC_AGENT_ALLOWED_TOOLS = new Set([
   TOOL_SEARCH_TOOL_NAME,
   ENTER_WORKTREE_TOOL_NAME,
   EXIT_WORKTREE_TOOL_NAME,
+  // Background agents may spawn nested agents too; depth is capped by
+  // MAX_SPAWN_DEPTH in spawnLimits.ts.
+  AGENT_TOOL_NAME,
 ])
 /**
  * Tools allowed only for in-process teammates (not general async agents).

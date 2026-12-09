@@ -17,7 +17,9 @@ import { isDefaultMode, permissionModeSymbol, permissionModeTitle, getModeColor 
 import { BackgroundTaskStatus } from '../tasks/BackgroundTaskStatus.js';
 import { isBackgroundTask } from '../../tasks/types.js';
 import { isPanelAgentTask } from '../../tasks/LocalAgentTask/LocalAgentTask.js';
-import { getVisibleAgentTasks } from '../CoordinatorAgentStatus.js';
+import { useCoordinatorTaskCount } from '../CoordinatorAgentStatus.js';
+import { CoordinatorPanelHint } from '../CoordinatorPanelHint.js';
+import { getVisibleAgentTasks, isCoordinatorPanelEnabled, isViewingPanelAgent } from '../coordinatorPanelTree.js';
 import { count } from '../../utils/array.js';
 import { shouldHideTasksFooter } from '../tasks/taskStatusUtils.js';
 import { isAgentSwarmsEnabled } from '../../utils/agentSwarmsEnabled.js';
@@ -274,7 +276,7 @@ function ModeIndicator({
   const selGetState = useSelection().getState;
   const hasNextTick = nextTickAt !== null;
   const isCoordinator = feature('COORDINATOR_MODE') ? coordinatorModule?.isCoordinatorMode() === true : false;
-  const runningTaskCount = useMemo(() => count(Object.values(tasks), t => isBackgroundTask(t) && !("external" === 'ant' && isPanelAgentTask(t))), [tasks]);
+  const runningTaskCount = useMemo(() => count(Object.values(tasks), t => isBackgroundTask(t) && !(isCoordinatorPanelEnabled() && isPanelAgentTask(t))), [tasks]);
   const tasksV2 = useTasksV2();
   const hasTaskItems = tasksV2 !== undefined && tasksV2.length > 0;
   const escShortcut = useShortcutDisplay('chat:cancel', 'Chat', 'esc').toLowerCase();
@@ -309,6 +311,8 @@ function ModeIndicator({
     }
   }, [voiceEnabled, voiceHintUnderCap]);
   const isKillAgentsConfirmShowing = useAppState(s_7 => s_7.notifications.current?.key === 'kill-agents-confirm');
+  const coordinatorTaskCount = useCoordinatorTaskCount();
+  const panelRowSelected = useAppState(s_8 => s_8.footerSelection === 'tasks' && s_8.coordinatorTaskIndex >= 0);
 
   // Derive team info from teamContext (no filesystem I/O needed)
   // Match the same logic as TeamStatus to avoid trailing separator
@@ -316,6 +320,12 @@ function ModeIndicator({
   const hasTeams = isAgentSwarmsEnabled() && !isInProcessEnabled() && teamContext !== undefined && count(Object.values(teamContext.teammates), t_0 => t_0.name !== 'team-lead') > 0;
   if (mode === 'bash') {
     return <Text color="bashBorder">! for bash mode</Text>;
+  }
+  // A selected agent-panel row replaces the whole left footer with its key hints.
+  if (panelRowSelected && coordinatorTaskCount > 0) {
+    return <Box height={1} overflow="hidden">
+        <CoordinatorPanelHint />
+      </Box>;
   }
   const currentMode = toolPermissionContext?.mode;
   const hasActiveMode = !isDefaultMode(currentMode);
@@ -398,8 +408,8 @@ function ModeIndicator({
       </Box>;
   }
 
-  // Add "↓ to manage tasks" hint when panel has visible rows
-  const hasCoordinatorTasks = "external" === 'ant' && getVisibleAgentTasks(tasks).length > 0;
+  // Add "↓ to manage" hint when the agent panel has rows
+  const hasCoordinatorTasks = isCoordinatorPanelEnabled() && (getVisibleAgentTasks(tasks, viewingAgentTaskId).length > 0 || isViewingPanelAgent(tasks, viewingAgentTaskId));
 
   // Tasks pill renders as a Box sibling (not a parts entry) so its
   // click-target Box isn't nested inside <Text wrap="truncate"> — the

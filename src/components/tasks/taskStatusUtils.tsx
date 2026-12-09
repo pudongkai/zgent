@@ -6,6 +6,7 @@ import figures from 'figures';
 import type { TaskStatus } from 'src/Task.js';
 import type { InProcessTeammateTaskState } from 'src/tasks/InProcessTeammateTask/types.js';
 import { isPanelAgentTask } from 'src/tasks/LocalAgentTask/LocalAgentTask.js';
+import { isCoordinatorPanelEnabled } from 'src/components/coordinatorPanelTree.js';
 import { isBackgroundTask, type TaskState } from 'src/tasks/types.js';
 import type { DeepImmutable } from 'src/types/utils.js';
 import { summarizeRecentActivities } from 'src/utils/collapseReadSearch.js';
@@ -87,7 +88,7 @@ export function describeTeammateActivity(t: DeepImmutable<InProcessTeammateTaskS
  * teammate (teammates are shown in the spinner tree instead).
  *
  * Uses the same task filtering as BackgroundTaskStatus: `isBackgroundTask()`
- * plus exclusion of panel-managed agent tasks for ants (those are shown
+ * plus exclusion of panel-managed agent tasks (those are shown
  * by CoordinatorTaskPanel).
  */
 export function shouldHideTasksFooter(tasks: {
@@ -96,7 +97,7 @@ export function shouldHideTasksFooter(tasks: {
   if (!showSpinnerTree) return false;
   let hasVisibleTask = false;
   for (const t of Object.values(tasks) as TaskState[]) {
-    if (!isBackgroundTask(t) || "external" === 'ant' && isPanelAgentTask(t)) {
+    if (!isBackgroundTask(t) || isCoordinatorPanelEnabled() && isPanelAgentTask(t)) {
       continue;
     }
     hasVisibleTask = true;

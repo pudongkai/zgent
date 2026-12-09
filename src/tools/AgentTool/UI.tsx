@@ -458,6 +458,13 @@ export function renderToolUseProgressMessage(progressMessages: ProgressMessage<P
   inProgressToolCallCount?: number;
   isTranscriptMode?: boolean;
 }): React.ReactNode {
+  // Normal view: a running sub-agent shows no inline progress in the
+  // conversation. Its activity is surfaced in the agent panel below the
+  // prompt input (CoordinatorTaskPanel) instead, keeping the main transcript clean.
+  // Transcript mode (ctrl+o) still renders the full progress trail.
+  if (!isTranscriptMode) {
+    return null;
+  }
   if (!progressMessages.length) {
     return <MessageResponse height={1}>
         <Text dimColor>{INITIALIZING_TEXT}</Text>

@@ -21,7 +21,10 @@ import { useCommandQueue } from '../hooks/useCommandQueue.js'
 import { getShortcutDisplay } from '../keybindings/shortcutFormat.js'
 import { useKeybinding } from '../keybindings/useKeybinding.js'
 import type { Screen } from '../screens/REPL.js'
-import { exitTeammateView } from '../state/teammateViewHelpers.js'
+import {
+  exitTeammateView,
+  stopOrDismissAgent,
+} from '../state/teammateViewHelpers.js'
 import {
   killAllRunningAgentTasks,
   markAgentsNotified,
@@ -196,10 +199,17 @@ export function CancelRequestHandler(props: CancelRequestHandlerProps): null {
 
   // Ctrl+C (app:interrupt). Scoped to teammate-view: killing agents from the
   // main prompt stays a deliberate gesture (chat:killAgents), not a
-  // side-effect of cancelling a turn.
+  // side-effect of cancelling a turn. A viewed sub-agent is stopped on its
+  // own (with its descendants); other agents keep running.
   const handleInterrupt = useCallback(() => {
     if (isViewingTeammate) {
-      killAllAgentsAndNotify()
+      const { viewingAgentTaskId, tasks } = store.getState()
+      const viewed = viewingAgentTaskId ? tasks[viewingAgentTaskId] : undefined
+      if (viewingAgentTaskId && viewed?.type === 'local_agent') {
+        stopOrDismissAgent(viewingAgentTaskId, setAppState)
+      } else {
+        killAllAgentsAndNotify()
+      }
       exitTeammateView(setAppState)
     }
     if (canCancelRunningTask || hasQueuedCommands) {
@@ -207,6 +217,7 @@ export function CancelRequestHandler(props: CancelRequestHandlerProps): null {
     }
   }, [
     isViewingTeammate,
+    store,
     killAllAgentsAndNotify,
     setAppState,
     canCancelRunningTask,

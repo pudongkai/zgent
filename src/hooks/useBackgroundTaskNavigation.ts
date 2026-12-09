@@ -10,6 +10,7 @@ import {
 import {
   enterTeammateView,
   exitTeammateView,
+  stopOrDismissAgent,
 } from '../state/teammateViewHelpers.js'
 import {
   getRunningTeammatesSorted,
@@ -19,6 +20,7 @@ import {
   type InProcessTeammateTaskState,
   isInProcessTeammateTask,
 } from '../tasks/InProcessTeammateTask/types.js'
+import { isLocalAgentTask } from '../tasks/LocalAgentTask/LocalAgentTask.js'
 import { isBackgroundTask } from '../tasks/types.js'
 
 // Step teammate selection by delta, wrapping across leader(-1)..teammates(0..n-1)..hide(n).
@@ -147,7 +149,9 @@ export function useBackgroundTaskNavigation(options?: {
   const handleKeyDown = (e: KeyboardEvent): void => {
     // Escape in viewing mode:
     // - If teammate is running: abort current work only (stops current turn, teammate stays alive)
-    // - If teammate is not running (completed/killed/failed): exit the view back to leader
+    // - If a sub-agent is running: stop it (and its descendants) but keep
+    //   viewing it, so its final transcript stays on screen
+    // - Otherwise (finished, or task gone): exit the view back to leader
     if (e.key === 'escape' && viewSelectionMode === 'viewing-agent') {
       e.preventDefault()
       const taskId = viewingAgentTaskId
@@ -156,6 +160,10 @@ export function useBackgroundTaskNavigation(options?: {
         if (isInProcessTeammateTask(task) && task.status === 'running') {
           // Abort currentWorkAbortController (stops current turn) NOT abortController (kills teammate)
           task.currentWorkAbortController?.abort()
+          return
+        }
+        if (isLocalAgentTask(task) && task.status === 'running') {
+          stopOrDismissAgent(taskId, setAppState)
           return
         }
       }

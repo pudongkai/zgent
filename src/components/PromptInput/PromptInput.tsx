@@ -96,7 +96,8 @@ import { findUltraplanTriggerPositions, findUltrareviewTriggerPositions } from '
 import { AutoModeOptInDialog } from '../AutoModeOptInDialog.js';
 import { BridgeDialog } from '../BridgeDialog.js';
 import { ConfigurableShortcutHint } from '../ConfigurableShortcutHint.js';
-import { getVisibleAgentTasks, useCoordinatorTaskCount } from '../CoordinatorAgentStatus.js';
+import { useCoordinatorTaskCount } from '../CoordinatorAgentStatus.js';
+import { getVisibleAgentTasks, isCoordinatorPanelEnabled } from '../coordinatorPanelTree.js';
 import { getEffortNotificationText } from '../EffortIndicator.js';
 import { getFastIconString } from '../FastIcon.js';
 import { GlobalSearchDialog } from '../GlobalSearchDialog.js';
@@ -391,7 +392,7 @@ function PromptInput({
   // exist. When only local_agent tasks are running (coordinator/fork mode), the
   // pill is absent, so the -1 sentinel would leave nothing visually selected.
   // In that case, skip -1 and treat 0 as the minimum selectable index.
-  const hasBgTaskPill = useMemo(() => Object.values(tasks).some(t => isBackgroundTask(t) && !("external" === 'ant' && isPanelAgentTask(t))), [tasks]);
+  const hasBgTaskPill = useMemo(() => Object.values(tasks).some(t => isBackgroundTask(t) && !(isCoordinatorPanelEnabled() && isPanelAgentTask(t))), [tasks]);
   const minCoordinatorIndex = hasBgTaskPill ? -1 : 0;
   // Clamp index when tasks complete and the list shrinks beneath the cursor
   useEffect(() => {
@@ -455,7 +456,7 @@ function PromptInput({
   // Panel shows retained-completed agents too (getVisibleAgentTasks), so the
   // pill must stay navigable whenever the panel has rows — not just when
   // something is running.
-  const tasksFooterVisible = (runningTaskCount > 0 || "external" === 'ant' && coordinatorTaskCount > 0) && !shouldHideTasksFooter(tasks, showSpinnerTree);
+  const tasksFooterVisible = (runningTaskCount > 0 || coordinatorTaskCount > 0) && !shouldHideTasksFooter(tasks, showSpinnerTree);
   const teamsFooterVisible = cachedTeams.length > 0;
   const footerItems = useMemo(() => [tasksFooterVisible && 'tasks', tmuxFooterVisible && 'tmux', bagelFooterVisible && 'bagel', teamsFooterVisible && 'teams', bridgeFooterVisible && 'bridge', companionFooterVisible && 'companion'].filter(Boolean) as FooterItem[], [tasksFooterVisible, tmuxFooterVisible, bagelFooterVisible, teamsFooterVisible, bridgeFooterVisible, companionFooterVisible]);
 
@@ -1742,23 +1743,30 @@ function PromptInput({
   useKeybindings({
     'footer:up': () => {
       // ↑ scrolls within the coordinator task list before leaving the pill
-      if (tasksSelected && "external" === 'ant' && coordinatorTaskCount > 0 && coordinatorTaskIndex > minCoordinatorIndex) {
+      if (tasksSelected && coordinatorTaskCount > 0 && coordinatorTaskIndex > minCoordinatorIndex) {
         setCoordinatorTaskIndex(prev => prev - 1);
         return;
       }
       navigateFooter(-1, true);
     },
     'footer:down': () => {
-      // ↓ scrolls within the coordinator task list, never leaves the pill
-      if (tasksSelected && "external" === 'ant' && coordinatorTaskCount > 0) {
+      // ↓ scrolls within the agent panel; past the last row it moves on to
+      // the next footer item instead of opening a dialog.
+      if (tasksSelected && coordinatorTaskCount > 0) {
         if (coordinatorTaskIndex < coordinatorTaskCount - 1) {
           setCoordinatorTaskIndex(prev => prev + 1);
+          return;
         }
+        navigateFooter(1);
         return;
       }
+      // Only the background-task pill is selected: ↓ opens its dialog when
+      // there is no further footer item.
       if (tasksSelected && !isTeammateMode) {
-        setShowBashesDialog(true);
-        selectFooterItem(null);
+        if (!navigateFooter(1)) {
+          setShowBashesDialog(true);
+          selectFooterItem(null);
+        }
         return;
       }
       navigateFooter(1);
@@ -1792,7 +1800,16 @@ function PromptInput({
           }
           break;
         case 'tasks':
-          if (isTeammateMode) {
+          if (coordinatorTaskCount > 0 && coordinatorTaskIndex >= 0) {
+            // Agent panel row: main row returns to the main session, agent
+            // rows switch the view to that agent.
+            const selectedTaskId = getVisibleAgentTasks(tasks, viewingAgentTaskId)[coordinatorTaskIndex - 1]?.id;
+            if (selectedTaskId) {
+              enterTeammateView(selectedTaskId, setAppState);
+            } else {
+              exitTeammateView(setAppState);
+            }
+          } else if (isTeammateMode) {
             // Enter switches to the selected agent's view
             if (teammateFooterIndex === 0) {
               exitTeammateView(setAppState);
@@ -1800,16 +1817,9 @@ function PromptInput({
               const teammate = inProcessTeammates[teammateFooterIndex - 1];
               if (teammate) enterTeammateView(teammate.id, setAppState);
             }
-          } else if (coordinatorTaskIndex === 0 && coordinatorTaskCount > 0) {
-            exitTeammateView(setAppState);
           } else {
-            const selectedTaskId = getVisibleAgentTasks(tasks)[coordinatorTaskIndex - 1]?.id;
-            if (selectedTaskId) {
-              enterTeammateView(selectedTaskId, setAppState);
-            } else {
-              setShowBashesDialog(true);
-              selectFooterItem(null);
-            }
+            setShowBashesDialog(true);
+            selectFooterItem(null);
           }
           break;
         case 'tmux':
@@ -1840,7 +1850,7 @@ function PromptInput({
     },
     'footer:close': () => {
       if (tasksSelected && coordinatorTaskIndex >= 1) {
-        const task = getVisibleAgentTasks(tasks)[coordinatorTaskIndex - 1];
+        const task = getVisibleAgentTasks(tasks, viewingAgentTaskId)[coordinatorTaskIndex - 1];
         if (!task) return false;
         // When the selected row IS the viewed agent, 'x' types into the
         // steering input. Any other row — dismiss it.

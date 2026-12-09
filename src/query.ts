@@ -349,11 +349,14 @@ async function* queryLoop(
       headlessProfilerCheckpoint('query_started')
     }
 
-    // Initialize or increment query chain tracking
+    // Initialize or reuse query chain tracking. A sub-agent's depth is set by
+    // createSubagentContext (parent depth + 1); incrementing it again here
+    // would double-count and make the spawn depth limit (MAX_SPAWN_DEPTH)
+    // trigger one nesting level early.
     const queryTracking = toolUseContext.queryTracking
       ? {
           chainId: toolUseContext.queryTracking.chainId,
-          depth: toolUseContext.queryTracking.depth + 1,
+          depth: toolUseContext.queryTracking.depth,
         }
       : {
           chainId: deps.uuid(),

@@ -119,6 +119,10 @@ export type LocalAgentTaskState = TaskStateBase & {
   prompt: string;
   selectedAgent?: AgentDefinition;
   agentType: string;
+  /** agentId of the agent that spawned this sub-agent. undefined = spawned by
+   *  the main session (root of the agent tree). Used to build the parent→child
+   *  tree in the Agents panel. */
+  parentAgentId?: string;
   model?: string;
   abortController?: AbortController;
   unregisterCleanup?: () => void;
@@ -470,7 +474,8 @@ export function registerAsyncAgent({
   selectedAgent,
   setAppState,
   parentAbortController,
-  toolUseId
+  toolUseId,
+  parentAgentId
 }: {
   agentId: string;
   description: string;
@@ -479,6 +484,7 @@ export function registerAsyncAgent({
   setAppState: SetAppState;
   parentAbortController?: AbortController;
   toolUseId?: string;
+  parentAgentId?: string;
 }): LocalAgentTaskState {
   void initTaskOutputAsSymlink(agentId, getAgentTranscriptPath(asAgentId(agentId)));
 
@@ -492,6 +498,7 @@ export function registerAsyncAgent({
     prompt,
     selectedAgent,
     agentType: selectedAgent.agentType ?? 'general-purpose',
+    parentAgentId,
     abortController,
     retrieved: false,
     lastReportedToolCount: 0,
@@ -530,7 +537,8 @@ export function registerAgentForeground({
   selectedAgent,
   setAppState,
   autoBackgroundMs,
-  toolUseId
+  toolUseId,
+  parentAgentId
 }: {
   agentId: string;
   description: string;
@@ -539,8 +547,11 @@ export function registerAgentForeground({
   setAppState: SetAppState;
   autoBackgroundMs?: number;
   toolUseId?: string;
+  parentAgentId?: string;
 }): {
   taskId: string;
+  /** Aborts only this agent's run (panel x / Esc), not its caller's turn. */
+  abortController: AbortController;
   backgroundSignal: Promise<void>;
   cancelAutoBackground?: () => void;
 } {
@@ -557,6 +568,7 @@ export function registerAgentForeground({
     prompt,
     selectedAgent,
     agentType: selectedAgent.agentType ?? 'general-purpose',
+    parentAgentId,
     abortController,
     unregisterCleanup,
     retrieved: false,
@@ -608,6 +620,7 @@ export function registerAgentForeground({
   }
   return {
     taskId: agentId,
+    abortController,
     backgroundSignal,
     cancelAutoBackground
   };
@@ -652,28 +665,40 @@ export function backgroundAgentTask(taskId: string, getAppState: () => AppState,
 }
 
 /**
- * Unregister a foreground agent task when the agent completes without being backgrounded.
+ * Finish a foreground agent task when the agent ends without being backgrounded.
+ * The task stays in AppState as a terminal entry for the agent panel's grace
+ * period (or while it is being viewed). It is marked notified because its
+ * result already went back to the caller through the tool result, so no
+ * task notification must be sent for it.
  */
-export function unregisterAgentForeground(taskId: string, setAppState: SetAppState): void {
+export function unregisterAgentForeground(taskId: string, setAppState: SetAppState, finalStatus: 'completed' | 'failed' | 'killed' = 'completed'): void {
   // Clean up the background signal resolver
   backgroundSignalResolvers.delete(taskId);
   let cleanupFn: (() => void) | undefined;
   setAppState(prev => {
     const task = prev.tasks[taskId];
-    // Only remove if it's a foreground task (not backgrounded)
+    // Only finish it if it's a foreground task (not backgrounded)
     if (!isLocalAgentTask(task) || task.isBackgrounded) {
       return prev;
     }
 
     // Capture cleanup function to call outside of updater
     cleanupFn = task.unregisterCleanup;
-    const {
-      [taskId]: removed,
-      ...rest
-    } = prev.tasks;
     return {
       ...prev,
-      tasks: rest
+      tasks: {
+        ...prev.tasks,
+        [taskId]: {
+          ...task,
+          status: task.status === 'running' ? finalStatus : task.status,
+          endTime: task.endTime ?? Date.now(),
+          notified: true,
+          evictAfter: task.retain ? undefined : Date.now() + PANEL_GRACE_MS,
+          abortController: undefined,
+          unregisterCleanup: undefined,
+          selectedAgent: undefined
+        }
+      }
     };
   });
 

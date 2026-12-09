@@ -193,14 +193,8 @@ export function resolveAgentTools(
         // Parse comma-separated agent types: "worker, researcher" → ["worker", "researcher"]
         allowedAgentTypes = ruleContent.split(',').map(s => s.trim())
       }
-      // For sub-agents, Agent is excluded by filterToolsForAgent — mark the spec
-      // valid for allowedAgentTypes tracking but skip tool resolution.
-      if (!isMainThread) {
-        validTools.push(toolSpec)
-        continue
-      }
-      // For main thread, filtering was skipped so Agent is in availableToolMap —
-      // fall through to normal resolution below.
+      // Fall through to normal resolution — sub-agents may spawn nested agents,
+      // so the Agent tool is in availableToolMap for them too.
     }
 
     const tool = availableToolMap.get(toolName)

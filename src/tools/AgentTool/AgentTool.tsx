@@ -15,7 +15,7 @@ import { completeAgentTask as completeAsyncAgent, createActivityDescriptionResol
 import { checkRemoteAgentEligibility, formatPreconditionError, getRemoteTaskSessionUrl, registerRemoteAgentTask } from '../../tasks/RemoteAgentTask/RemoteAgentTask.js';
 import { assembleToolPool } from '../../tools.js';
 import { asAgentId } from '../../types/ids.js';
-import { runWithAgentContext } from '../../utils/agentContext.js';
+import { getAgentContext, runWithAgentContext } from '../../utils/agentContext.js';
 import { isAgentSwarmsEnabled } from '../../utils/agentSwarmsEnabled.js';
 import { getCwd, runWithCwdOverride } from '../../utils/cwd.js';
 import { logForDebugging } from '../../utils/debug.js';
@@ -702,6 +702,11 @@ export const AgentTool = buildTool({
         worktreeBranch
       };
     };
+    // Capture the spawning agent's id BEFORE entering runWithAgentContext below.
+    // In the sync path the agent context is already the new sub-agent's, so
+    // getAgentContext() there would return the wrong parent. undefined = main
+    // session (root of the agent tree).
+    const parentAgentId = getAgentContext()?.agentId;
     if (shouldRunAsync) {
       const asyncAgentId = earlyAgentId;
       const agentBackgroundTask = registerAsyncAgent({
@@ -713,7 +718,8 @@ export const AgentTool = buildTool({
         // Don't link to parent's abort controller -- background agents should
         // survive when the user presses ESC to cancel the main thread.
         // They are killed explicitly via chat:killAgents.
-        toolUseId: toolUseContext.toolUseId
+        toolUseId: toolUseContext.toolUseId,
+        parentAgentId
       });
 
       // Register name → agentId for SendMessage routing. Post-registerAsyncAgent
@@ -835,6 +841,12 @@ export const AgentTool = buildTool({
           type: 'background';
         }> | undefined;
         let cancelAutoBackground: (() => void) | undefined;
+        // The registered task's own controller drives this agent's run so the
+        // agent panel can stop it alone. The caller's abort still reaches it
+        // through forwardCallerAbort while it runs in the foreground; once
+        // backgrounded it must survive the caller's Esc like any background agent.
+        let foregroundAbortController: AbortController | undefined;
+        const forwardCallerAbort = () => foregroundAbortController?.abort(toolUseContext.abortController.signal.reason);
         if (!isBackgroundTasksDisabled) {
           const registration = registerAgentForeground({
             agentId: syncAgentId,
@@ -843,9 +855,18 @@ export const AgentTool = buildTool({
             selectedAgent,
             setAppState: rootSetAppState,
             toolUseId: toolUseContext.toolUseId,
-            autoBackgroundMs: getAutoBackgroundMs() || undefined
+            autoBackgroundMs: getAutoBackgroundMs() || undefined,
+            parentAgentId
           });
           foregroundTaskId = registration.taskId;
+          foregroundAbortController = registration.abortController;
+          if (toolUseContext.abortController.signal.aborted) {
+            forwardCallerAbort();
+          } else {
+            toolUseContext.abortController.signal.addEventListener('abort', forwardCallerAbort, {
+              once: true
+            });
+          }
           backgroundPromise = registration.backgroundSignal.then(() => ({
             type: 'background' as const
           }));
@@ -867,7 +888,10 @@ export const AgentTool = buildTool({
           ...runAgentParams,
           override: {
             ...runAgentParams.override,
-            agentId: syncAgentId
+            agentId: syncAgentId,
+            ...(foregroundAbortController && {
+              abortController: foregroundAbortController
+            })
           },
           onCacheSafeParams: summaryTaskId && getSdkAgentProgressSummariesEnabled() ? (params: CacheSafeParams) => {
             const {
@@ -1191,9 +1215,11 @@ export const AgentTool = buildTool({
           // closure owns a separate stop function (stopBackgroundedSummarization).
           stopForegroundSummarization?.();
 
+          toolUseContext.abortController.signal.removeEventListener('abort', forwardCallerAbort);
+
           // Unregister foreground task if agent completed without being backgrounded
           if (foregroundTaskId) {
-            unregisterAgentForeground(foregroundTaskId, rootSetAppState);
+            unregisterAgentForeground(foregroundTaskId, rootSetAppState, syncAgentError ? 'failed' : wasAborted ? 'killed' : 'completed');
             // Notify SDK consumers (e.g. VS Code subagent panel) that this
             // foreground agent is done. Goes through drainSdkEvents() — does
             // NOT trigger the print.ts XML task_notification parser or the LLM loop.

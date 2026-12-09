@@ -53,10 +53,7 @@ export function enterTeammateView(
     const prevId = prev.viewingAgentTaskId
     const prevTask = prevId !== undefined ? prev.tasks[prevId] : undefined
     const switching =
-      prevId !== undefined &&
-      prevId !== taskId &&
-      isLocalAgent(prevTask) &&
-      prevTask.retain
+      prevId !== undefined && prevId !== taskId && isLocalAgent(prevTask)
     const needsRetain =
       isLocalAgent(task) && (!task.retain || task.evictAfter !== undefined)
     const needsView =
@@ -108,9 +105,48 @@ export function exitTeammateView(
   })
 }
 
+/** True when ancestorId appears on task's parentAgentId chain. */
+function isDescendantOf(
+  tasks: AppState['tasks'],
+  task: LocalAgentTaskState,
+  ancestorId: string,
+): boolean {
+  const seen = new Set<string>()
+  let parentId = task.parentAgentId
+  while (parentId !== undefined && !seen.has(parentId)) {
+    if (parentId === ancestorId) return true
+    seen.add(parentId)
+    const parent = tasks[parentId]
+    parentId = isLocalAgent(parent) ? parent.parentAgentId : undefined
+  }
+  return false
+}
+
 /**
- * Context-sensitive x: running → abort, terminal → dismiss.
- * Dismiss sets evictAfter=0 so the filter hides immediately.
+ * Abort a running agent and every running agent it spawned. Background
+ * descendants are not linked to their parent's abort signal, so they are
+ * aborted explicitly. Status moves to killed when each agent's run loop
+ * observes the abort.
+ */
+function abortAgentTree(
+  tasks: AppState['tasks'],
+  root: LocalAgentTaskState,
+): void {
+  root.abortController?.abort()
+  for (const task of Object.values(tasks)) {
+    if (
+      isLocalAgent(task) &&
+      task.status === 'running' &&
+      isDescendantOf(tasks, task, root.agentId)
+    ) {
+      task.abortController?.abort()
+    }
+  }
+}
+
+/**
+ * Context-sensitive x: running → stop it and its descendants, terminal →
+ * dismiss. Dismiss sets evictAfter=0 so the filter hides immediately.
  * If viewing the dismissed agent, also exits to leader.
  */
 export function stopOrDismissAgent(
@@ -121,7 +157,7 @@ export function stopOrDismissAgent(
     const task = prev.tasks[taskId]
     if (!isLocalAgent(task)) return prev
     if (task.status === 'running') {
-      task.abortController?.abort()
+      abortAgentTree(prev.tasks, task)
       return prev
     }
     if (task.evictAfter === 0) return prev
