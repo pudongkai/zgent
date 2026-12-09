@@ -979,6 +979,7 @@ export async function initializeToolPermissionContext({
   )
 
   // Add directories from settings and --add-dir
+  const settings = getSettings_DEPRECATED() || {}
   const allAdditionalDirectories = [
     ...(settings.permissions?.additionalDirectories || []),
     ...addDirs,
