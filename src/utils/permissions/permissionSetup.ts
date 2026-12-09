@@ -1310,7 +1310,10 @@ export function getAutoModeUnavailableReason(): AutoModeUnavailableReason | null
  */
 export type AutoModeEnabledState = 'enabled' | 'disabled' | 'opt-in'
 
-const AUTO_MODE_ENABLED_DEFAULT: AutoModeEnabledState = 'disabled'
+// 'opt-in': auto mode is available via explicit entry (--permission-mode auto,
+// defaultMode: auto in settings) but not shown in the Shift+Tab carousel by default.
+// Use 'enabled' to surface it in the carousel for all users.
+const AUTO_MODE_ENABLED_DEFAULT: AutoModeEnabledState = 'opt-in'
 
 function parseAutoModeEnabledState(value: unknown): AutoModeEnabledState {
   if (value === 'enabled' || value === 'disabled' || value === 'opt-in') {

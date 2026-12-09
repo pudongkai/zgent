@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync } from 'fs'
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'fs'
 import { dirname } from 'path'
 
 const pkg = await Bun.file(new URL('../package.json', import.meta.url)).json() as {
@@ -40,6 +40,7 @@ const fullExperimentalFeatures = [
   'SHOT_STATS',
   'TEAMMEM',
   'TOKEN_BUDGET',
+  'TRANSCRIPT_CLASSIFIER',
   'TREE_SITTER_BASH',
   'TREE_SITTER_BASH_SHADOW',
   'ULTRAPLAN',
@@ -79,7 +80,7 @@ function getVersionChangelog(): string {
   )
 }
 
-const defaultFeatures = ['VOICE_MODE']
+const defaultFeatures = ['VOICE_MODE', 'TRANSCRIPT_CLASSIFIER']
 const featureSet = new Set(defaultFeatures)
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i]
@@ -175,7 +176,7 @@ const cmd = [
   '--format',
   'esm',
   '--outfile',
-  outfile,
+  `${outfile}.bin`,
   '--minify',
   '--bytecode',
   '--packages',
@@ -207,8 +208,20 @@ if (proc.exitCode !== 0) {
   process.exit(proc.exitCode ?? 1)
 }
 
-if (existsSync(outfile)) {
-  chmodSync(outfile, 0o755)
+// The binary is built to `{outfile}.bin`. Create a shell wrapper at `{outfile}`
+// that sets CLAUDE_CONFIG_DIR so this build uses its own isolated config,
+// separate from the official Claude Code installation at ~/.claude.
+const binFile = `${outfile}.bin`
+if (existsSync(binFile)) {
+  chmodSync(binFile, 0o755)
 }
 
-console.log(`Built ${outfile}`)
+const wrapperScript = `#!/bin/sh
+# Launch free-code CLI with its own isolated configuration directory.
+# Override by setting CLAUDE_CONFIG_DIR in the environment before running.
+export CLAUDE_CONFIG_DIR="\${CLAUDE_CONFIG_DIR:-\$HOME/.free-claude}"
+exec "\$(dirname "\$0")/${outfile.replace(/.*\//, '')}.bin" "\$@"
+`
+writeFileSync(outfile, wrapperScript, { mode: 0o755 })
+
+console.log(`Built ${binFile} → wrapper ${outfile} (config: ~/.free-claude)`)

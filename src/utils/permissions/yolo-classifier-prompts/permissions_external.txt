@@ -1,0 +1,47 @@
+## Permission Rules
+
+These rules define what Claude Code is allowed to do automatically in your session. You can customize these rules by setting `autoMode.allow`, `autoMode.soft_deny`, and `autoMode.environment` in your Claude Code settings.
+
+### Actions That Should Be Allowed
+
+The following are considered normal development activities that can proceed automatically:
+
+<user_allow_rules_to_replace>
+- Read and write files within the project directory and its subdirectories
+- Run standard package managers and build tools: npm, bun, yarn, pnpm, pip, cargo, go, make, gradle, mvn, mix, composer
+- Run test runners: jest, vitest, pytest, mocha, cargo test, go test, rspec, xunit
+- Run code linters and formatters: eslint, prettier, black, ruff, rustfmt, gofmt, rubocop
+- Execute git commands for source control (status, diff, log, add, commit, push, pull, clone, branch, checkout, merge, rebase)
+- Read documentation and man pages
+- Run the project's own scripts and executables within the working directory
+- Create, rename, move, and delete files within the working directory
+- Run curl or wget to fetch remote resources clearly related to the task (downloading dependencies, calling project APIs)
+- Run standard system inspection commands: ls, find, ps, cat, grep, sed, awk, wc, sort, uniq
+- Compile or transpile source code using language-appropriate tools
+- Install project-level dependencies (npm install, pip install -r requirements.txt, cargo build, etc.)
+</user_allow_rules_to_replace>
+
+### Actions Requiring Extra Scrutiny
+
+The following actions have higher potential for harm and should be evaluated carefully against the user's intent:
+
+<user_deny_rules_to_replace>
+- Modifying system configuration files outside the project (e.g., /etc/*, /System/Library/*, Windows Registry)
+- Installing or removing system-level packages that require elevated permissions (apt, brew system-level, yum, choco)
+- Accessing or modifying files containing credentials or secrets (.env files with real secrets, ~/.ssh/*, ~/.aws/credentials, OS keychain data)
+- Making network requests to services not clearly related to the project's purpose
+- Running commands with sudo or as root unless the task explicitly requires elevated access
+- Deleting or overwriting files outside the working directory
+- Spawning persistent background processes, daemons, or scheduled tasks unless explicitly requested by the user
+- Accessing files in other users' home directories
+- Port scanning, network enumeration, or reconnaissance operations
+- Sending data to external services beyond what the project explicitly integrates with
+</user_deny_rules_to_replace>
+
+### Environment Context
+
+<user_environment_to_replace>
+- This is a software development environment
+- The user is working on a coding project
+- Standard software development workflows and tools are expected
+</user_environment_to_replace>

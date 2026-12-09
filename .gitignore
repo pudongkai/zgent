@@ -4,6 +4,7 @@ cli
 cli-dev
 cli-linux
 cli-arm
+*.bin
 openclaw/
 .env
 .env.secret
