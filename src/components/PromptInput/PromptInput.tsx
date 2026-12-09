@@ -10,7 +10,7 @@ import { type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS, logEve
 import { type AppState, useAppState, useAppStateStore, useSetAppState } from 'src/state/AppState.js';
 import type { FooterItem } from 'src/state/AppStateStore.js';
 import { getCwd } from 'src/utils/cwd.js';
-import { isQueuedCommandEditable, popAllEditable } from 'src/utils/messageQueueManager.js';
+import { isQueuedCommandEditable, popAllEditable, promoteEditableToNow } from 'src/utils/messageQueueManager.js';
 import stripAnsi from 'strip-ansi';
 import { companionReservedColumns } from '../../buddy/CompanionSprite.js';
 import { findBuddyTriggerPositions, useBuddyNotification } from '../../buddy/useBuddyNotification.js';
@@ -1658,7 +1658,21 @@ function PromptInput({
   // onHistoryUp/onHistoryDown props to TextInput, so that useTextInput's
   // upOrHistoryUp/downOrHistoryDown can try cursor movement first and only
   // fall through to history when the cursor can't move further.
+  // Send now: while a turn is running, queue the current input (if any) and
+  // promote all queued user input to 'now' priority, which makes the REPL
+  // interrupt the turn and deliver it immediately. When idle it is a plain submit.
+  const handleSendNow = useCallback(async () => {
+    if (!isLoading) {
+      await onSubmit(input);
+      return;
+    }
+    if (input.trim() !== '') {
+      await onSubmit(input);
+    }
+    promoteEditableToNow();
+  }, [isLoading, onSubmit, input]);
   const chatHandlers = useMemo(() => ({
+    'chat:sendNow': handleSendNow,
     'chat:undo': handleUndo,
     'chat:newline': handleNewline,
     'chat:externalEditor': handleExternalEditor,
@@ -1667,7 +1681,7 @@ function PromptInput({
     'chat:thinkingToggle': handleThinkingToggle,
     'chat:cycleMode': handleCycleMode,
     'chat:imagePaste': handleImagePaste
-  }), [handleUndo, handleNewline, handleExternalEditor, handleStash, handleModelPicker, handleThinkingToggle, handleCycleMode, handleImagePaste]);
+  }), [handleSendNow, handleUndo, handleNewline, handleExternalEditor, handleStash, handleModelPicker, handleThinkingToggle, handleCycleMode, handleImagePaste]);
   useKeybindings(chatHandlers, {
     context: 'Chat',
     isActive: !isModalOverlayActive

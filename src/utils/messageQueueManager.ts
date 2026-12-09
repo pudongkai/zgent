@@ -316,6 +316,27 @@ export function removeByFilter(
 }
 
 /**
+ * Raise every queued user-typed command to 'now' priority (Send now). The REPL
+ * aborts the running turn as soon as a 'now' command is queued, so these are
+ * delivered immediately instead of waiting for the turn to finish.
+ * Returns whether any command was promoted.
+ */
+export function promoteEditableToNow(): boolean {
+  let promoted = false
+  for (let i = 0; i < commandQueue.length; i++) {
+    const cmd = commandQueue[i]!
+    if (isQueuedCommandEditable(cmd) && cmd.priority !== 'now') {
+      commandQueue[i] = { ...cmd, priority: 'now' }
+      promoted = true
+    }
+  }
+  if (promoted) {
+    notifySubscribers()
+  }
+  return promoted
+}
+
+/**
  * Clear all commands from the queue.
  * Used by ESC cancellation to discard queued notifications.
  */

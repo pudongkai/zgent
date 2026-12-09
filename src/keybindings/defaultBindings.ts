@@ -71,6 +71,11 @@ export const DEFAULT_BINDINGS: KeybindingBlock[] = [
       'meta+o': 'chat:fastMode',
       'meta+t': 'chat:thinkingToggle',
       enter: 'chat:submit',
+      // Send now: interrupt the running turn and deliver queued input at once.
+      // ctrl+enter is only distinguishable from enter on terminals that
+      // report modifiers, so the ctrl+x chord is the portable binding.
+      'ctrl+x ctrl+s': 'chat:sendNow',
+      'ctrl+enter': 'chat:sendNow',
       up: 'history:previous',
       down: 'history:next',
       // Editing shortcuts (defined here, migration in progress)
