@@ -1,4 +1,3 @@
-import { feature } from 'bun:bundle'
 import type {
   ContentBlockParam,
   ToolResultBlockParam,
@@ -1070,19 +1069,15 @@ async function checkPermissionsAndCallTool(
       }),
     })
 
-    // Run PermissionDenied hooks for auto mode classifier denials.
-    // If a hook returns {retry: true}, tell the model it may retry.
-    if (
-      feature('TRANSCRIPT_CLASSIFIER') &&
-      permissionDecision.decisionReason?.type === 'classifier' &&
-      permissionDecision.decisionReason.classifier === 'auto-mode'
-    ) {
+    // Run PermissionDenied hooks on any denial. If a hook returns
+    // {retry: true}, tell the model it may retry.
+    {
       let hookSaysRetry = false
       for await (const result of executePermissionDeniedHooks(
         tool.name,
         toolUseID,
         processedInput,
-        permissionDecision.decisionReason.reason ?? 'Permission denied',
+        permissionDecision.message,
         toolUseContext,
         permissionMode,
         toolUseContext.abortController.signal,

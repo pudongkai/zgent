@@ -1,0 +1,1 @@
+export const PROPOSE_GOAL_TOOL_NAME = 'ProposeGoal'

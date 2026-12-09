@@ -88,19 +88,26 @@ function shouldRetry529(querySource: QuerySource | undefined): boolean {
   )
 }
 
-// CLAUDE_CODE_UNATTENDED_RETRY: for unattended sessions (ant-only). Retries 429/529
-// indefinitely with higher backoff and periodic keep-alive yields so the host
-// environment does not mark the session idle mid-wait.
+// CLAUDE_CODE_UNATTENDED_RETRY: retries 429/529 indefinitely with higher
+// backoff and periodic keep-alive yields so the host environment does not
+// mark the session idle mid-wait. Headless (print/SDK) sessions enable it by
+// default since no user is watching to interrupt; interactive sessions require
+// the env var.
 // TODO(ANT-344): the keep-alive via SystemAPIErrorMessage yields is a stopgap
 // until there's a dedicated keep-alive channel.
 const PERSISTENT_MAX_BACKOFF_MS = 5 * 60 * 1000
 const PERSISTENT_RESET_CAP_MS = 6 * 60 * 60 * 1000
 const HEARTBEAT_INTERVAL_MS = 30_000
 
-function isPersistentRetryEnabled(): boolean {
-  return feature('UNATTENDED_RETRY')
-    ? isEnvTruthy(process.env.CLAUDE_CODE_UNATTENDED_RETRY)
-    : false
+function isPersistentRetryEnabled(querySource?: QuerySource): boolean {
+  const envValue = process.env.CLAUDE_CODE_UNATTENDED_RETRY
+  if (envValue !== undefined) {
+    return isEnvTruthy(envValue)
+  }
+  if (feature('UNATTENDED_RETRY')) {
+    return false
+  }
+  return querySource === 'sdk'
 }
 
 function isTransientCapacityError(error: unknown): boolean {
@@ -266,7 +273,7 @@ export async function* withRetry<T>(
       // keep-alive path instead of fast-mode cache-preservation anyway.
       if (
         wasFastModeActive &&
-        !isPersistentRetryEnabled() &&
+        !isPersistentRetryEnabled(options.querySource) &&
         error instanceof APIError &&
         (error.status === 429 || is529Error(error))
       ) {
@@ -353,7 +360,7 @@ export async function* withRetry<T>(
           if (
             process.env.USER_TYPE === 'external' &&
             !process.env.IS_SANDBOX &&
-            !isPersistentRetryEnabled()
+            !isPersistentRetryEnabled(options.querySource)
           ) {
             logEvent('tengu_api_custom_529_overloaded_error', {})
             throw new CannotRetryError(
@@ -366,7 +373,8 @@ export async function* withRetry<T>(
 
       // Only retry if the error indicates we should
       const persistent =
-        isPersistentRetryEnabled() && isTransientCapacityError(error)
+        isPersistentRetryEnabled(options.querySource) &&
+        isTransientCapacityError(error)
       if (attempt > maxRetries && !persistent) {
         throw new CannotRetryError(error, retryContext)
       }
@@ -376,7 +384,8 @@ export async function* withRetry<T>(
         handleAwsCredentialError(error) || handleGcpCredentialError(error)
       if (
         !handledCloudAuthError &&
-        (!(error instanceof APIError) || !shouldRetry(error))
+        (!(error instanceof APIError) ||
+          !shouldRetry(error, options.querySource))
       ) {
         throw new CannotRetryError(error, retryContext)
       }
@@ -693,7 +702,10 @@ function handleGcpCredentialError(error: unknown): boolean {
   return false
 }
 
-function shouldRetry(error: APIError): boolean {
+function shouldRetry(
+  error: APIError,
+  querySource?: QuerySource,
+): boolean {
   // Never retry mock errors - they're from /mock-limits command for testing
   if (isMockRateLimitError(error)) {
     return false
@@ -701,7 +713,7 @@ function shouldRetry(error: APIError): boolean {
 
   // Persistent mode: 429/529 always retryable, bypass subscriber gates and
   // x-should-retry header.
-  if (isPersistentRetryEnabled() && isTransientCapacityError(error)) {
+  if (isPersistentRetryEnabled(querySource) && isTransientCapacityError(error)) {
     return true
   }
 

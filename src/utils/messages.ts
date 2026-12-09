@@ -2646,6 +2646,34 @@ export function mergeUserContentBlocks(
   return [...a.slice(0, -1), smooshed, ...toolResults]
 }
 
+// Transient marker set in claude.ts when a response's tool input JSON failed
+// to parse. Not part of the wire format — consumed by the query loop only.
+export function hasInputParseFailure(message: Message): boolean {
+  return (
+    message.type === 'assistant' &&
+    (message as AssistantMessage & { inputParseFailed?: boolean })
+      .inputParseFailed === true
+  )
+}
+
+// True when any tool_use block carries streamed input JSON that fails to
+// parse. The query loop uses this to discard and re-request the response
+// instead of executing the tool with empty input.
+export function hasUnparseableToolInput(
+  contentBlocks: BetaMessage['content'],
+): boolean {
+  if (!contentBlocks) {
+    return false
+  }
+  return contentBlocks.some(
+    block =>
+      block.type === 'tool_use' &&
+      typeof block.input === 'string' &&
+      block.input.length > 0 &&
+      safeParseJSON(block.input) === null,
+  )
+}
+
 // Sometimes the API returns empty messages (eg. "\n\n"). We need to filter these out,
 // otherwise they will give an API error when we send them to the API next time we call query().
 export function normalizeContentFromAPI(

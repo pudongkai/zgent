@@ -53,6 +53,7 @@ import type { AgentDefinition } from './loadAgentsDir.js';
 import { filterAgentsByMcpRequirements, hasRequiredMcpServers, isBuiltInAgent } from './loadAgentsDir.js';
 import { getPrompt } from './prompt.js';
 import { runAgent } from './runAgent.js';
+import { acquireSpawnSlot, describeSpawnLimit, getSpawnLimitReason, releaseSpawnSlot } from './spawnLimits.js';
 import { renderGroupedAgentToolUse, renderToolResultMessage, renderToolUseErrorMessage, renderToolUseMessage, renderToolUseProgressMessage, renderToolUseRejectedMessage, renderToolUseTag, userFacingName, userFacingNameBackgroundColor } from './UI.js';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -313,6 +314,24 @@ export const AgentTool = buildTool({
       } as unknown as {
         data: Output;
       };
+    }
+
+    // Subagent spawn governance: reject before any expensive setup (worktree
+    // creation etc.) when concurrency, session total, or nesting depth is
+    // exhausted. Teammate spawns above are user-initiated team structures and
+    // are not counted.
+    const spawnLimitReason = getSpawnLimitReason(
+      toolUseContext.queryTracking?.depth,
+    );
+    if (spawnLimitReason) {
+      const limitMessage = describeSpawnLimit(spawnLimitReason);
+      toolUseContext.addNotification?.({
+        key: 'agent-spawn-limit',
+        text: limitMessage,
+        priority: 'immediate',
+        color: 'warning',
+      });
+      throw new Error(limitMessage);
     }
 
     // Fork subagent experiment routing:
@@ -730,6 +749,7 @@ export const AgentTool = buildTool({
       // invocation time — when this `void` fires — and survives every await
       // inside. No capture/restore needed; the detached closure sees the
       // parent turn's workload automatically, isolated from its finally.
+      acquireSpawnSlot();
       void runWithAgentContext(asyncAgentContext, () => wrapWithCwd(() => runAsyncAgentLifecycle({
         taskId: agentBackgroundTask.agentId,
         abortController: agentBackgroundTask.abortController!,
@@ -749,7 +769,7 @@ export const AgentTool = buildTool({
         agentIdForCleanup: asyncAgentId,
         enableSummarization: isCoordinator || isForkSubagentEnabled() || getSdkAgentProgressSummariesEnabled(),
         getWorktreeResult: cleanupWorktreeIfNeeded
-      })));
+      }))).finally(releaseSpawnSlot);
       const canReadOutputFile = toolUseContext.options.tools.some(t => toolMatchesName(t, FILE_READ_TOOL_NAME) || toolMatchesName(t, BASH_TOOL_NAME));
       return {
         data: {
@@ -864,6 +884,10 @@ export const AgentTool = buildTool({
           worktreePath?: string;
           worktreeBranch?: string;
         } = {};
+        // Acquired here so the finally below always pairs with it. When the
+        // agent is backgrounded mid-run, the backgrounded closure's finally
+        // releases the slot instead.
+        acquireSpawnSlot();
         try {
           while (true) {
             const elapsed = Date.now() - agentStartTime;
@@ -1031,6 +1055,9 @@ export const AgentTool = buildTool({
                     stopBackgroundedSummarization?.();
                     clearInvokedSkillsForAgent(syncAgentId);
                     clearDumpState(syncAgentId);
+                    // The backgrounded continuation owns this spawn's slot
+                    // now — the sync finally skipped release for this case.
+                    releaseSpawnSlot();
                     // Note: worktree cleanup is done before enqueueAgentNotification
                     // in both try and catch paths so we can include worktree info
                   }
@@ -1148,6 +1175,12 @@ export const AgentTool = buildTool({
           // Store the error to handle after cleanup
           syncAgentError = toError(error);
         } finally {
+          // Release this spawn's slot unless the agent was backgrounded —
+          // the backgrounded closure's finally releases it on completion.
+          if (!wasBackgrounded) {
+            releaseSpawnSlot();
+          }
+
           // Clear the background hint UI
           if (toolUseContext.setToolJSX) {
             toolUseContext.setToolJSX(null);

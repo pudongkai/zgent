@@ -247,7 +247,9 @@ function buildDisplayText(
   return chalk.dim('Compacted ' + dimmed.join('\n'))
 }
 
-async function getCacheSharingParams(
+// Exported for reuse outside the command (idle compaction hook builds the
+// same cache-sharing params before calling autoCompactIfNeeded).
+export async function getCacheSharingParams(
   context: ToolUseContext,
   forkContextMessages: Message[],
 ): Promise<{

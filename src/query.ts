@@ -46,6 +46,7 @@ import { logAntError, logForDebugging } from './utils/debug.js'
 import {
   createUserMessage,
   createUserInterruptionMessage,
+  hasInputParseFailure,
   normalizeMessagesForAPI,
   createSystemMessage,
   createAssistantAPIErrorMessage,
@@ -162,6 +163,11 @@ function* yieldMissingToolResultBlocks(
  * rules, ye will be punished with an entire day of debugging and hair pulling.
  */
 const MAX_OUTPUT_TOKENS_RECOVERY_LIMIT = 3
+
+// A tool call whose streamed input JSON fails to parse is discarded and the
+// whole response re-requested, so the model regenerates valid input. Capped
+// per turn; beyond the cap the tool runs with empty input as before.
+const MAX_TOOL_INPUT_PARSE_RETRIES = 2
 
 /**
  * Is this a max_output_tokens error message? If so, the streaming loop should
@@ -648,11 +654,14 @@ async function* queryLoop(
     }
 
     let attemptWithFallback = true
+    let toolInputParseRetryCount = 0
+    let parseRetryNeeded = false
 
     queryCheckpoint('query_api_loop_start')
     try {
       while (attemptWithFallback) {
         attemptWithFallback = false
+        parseRetryNeeded = false
         try {
           let streamingFallbackOccured = false
           queryCheckpoint('query_api_streaming_start')
@@ -820,6 +829,15 @@ async function* queryLoop(
             if (isWithheldMaxOutputTokens(message)) {
               withheld = true
             }
+            if (
+              hasInputParseFailure(message) &&
+              toolInputParseRetryCount < MAX_TOOL_INPUT_PARSE_RETRIES
+            ) {
+              // Corrupted tool input: drop this response before it reaches
+              // the UI or the tool executor, then re-request below.
+              parseRetryNeeded = true
+              break
+            }
             if (!withheld) {
               yield yieldMessage
             }
@@ -862,6 +880,36 @@ async function* queryLoop(
             }
           }
           queryCheckpoint('query_api_streaming_end')
+
+          if (parseRetryNeeded) {
+            // Same recovery shape as the model-fallback retry: patch the
+            // stream for already-yielded tool_uses, drop the discarded
+            // response's state, and re-enter the request loop.
+            yield* yieldMissingToolResultBlocks(
+              assistantMessages,
+              'Tool input JSON corrupted',
+            )
+            assistantMessages.length = 0
+            toolResults.length = 0
+            toolUseBlocks.length = 0
+            needsFollowUp = false
+            if (streamingToolExecutor) {
+              streamingToolExecutor.discard()
+              streamingToolExecutor = new StreamingToolExecutor(
+                toolUseContext.options.tools,
+                canUseTool,
+                toolUseContext,
+              )
+            }
+            toolInputParseRetryCount++
+            attemptWithFallback = true
+            logEvent('tengu_tool_input_parse_retry', {
+              attempt: toolInputParseRetryCount,
+              queryChainId: queryChainIdForAnalytics,
+              queryDepth: queryTracking.depth,
+            })
+            continue
+          }
 
           // Yield deferred microcompact boundary message using actual API-reported
           // token deletion count instead of client-side estimates.

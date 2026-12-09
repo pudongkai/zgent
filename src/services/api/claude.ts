@@ -76,6 +76,7 @@ import {
   createAssistantAPIErrorMessage,
   createUserMessage,
   ensureToolResultPairing,
+  hasUnparseableToolInput,
   normalizeContentFromAPI,
   normalizeMessagesForAPI,
   stripAdvisorBlocks,
@@ -2206,6 +2207,9 @@ async function* queryModel(
                 research !== undefined && { research }),
               ...(advisorModel && { advisorModel }),
             }
+            if (hasUnparseableToolInput([contentBlock] as BetaContentBlock[])) {
+              m.inputParseFailed = true
+            }
             newMessages.push(m)
             yield m
             break
@@ -2589,6 +2593,9 @@ async function* queryModel(
           advisorModel,
         }),
       }
+      if (hasUnparseableToolInput(result.content)) {
+        m.inputParseFailed = true
+      }
       newMessages.push(m)
       fallbackMessage = m
       yield m
@@ -2681,6 +2688,9 @@ async function* queryModel(
           ...(process.env.USER_TYPE === 'ant' &&
             research !== undefined && { research }),
           ...(advisorModel && { advisorModel }),
+        }
+        if (hasUnparseableToolInput(result.content)) {
+          m.inputParseFailed = true
         }
         newMessages.push(m)
         fallbackMessage = m
