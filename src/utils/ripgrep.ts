@@ -1,5 +1,6 @@
 import type { ChildProcess, ExecFileException } from 'child_process'
 import { execFile, spawn } from 'child_process'
+import { existsSync } from 'fs'
 import memoize from 'lodash-es/memoize.js'
 import { homedir } from 'os'
 import * as path from 'path'
@@ -28,6 +29,16 @@ type RipgrepConfig = {
   argv0?: string
 }
 
+/**
+ * Compiled builds place a platform ripgrep beside the executable because the
+ * Bun runtime cannot spawn files from its embedded filesystem.
+ */
+function getSidecarRipgrepPath(): string | null {
+  const binaryName = process.platform === 'win32' ? 'rg.exe' : 'rg'
+  const candidate = path.join(path.dirname(process.execPath), binaryName)
+  return existsSync(candidate) ? candidate : null
+}
+
 const getRipgrepConfig = memoize((): RipgrepConfig => {
   const userWantsSystemRipgrep = isEnvDefinedFalsy(
     process.env.USE_BUILTIN_RIPGREP,
@@ -42,6 +53,11 @@ const getRipgrepConfig = memoize((): RipgrepConfig => {
       // Using just 'rg' lets the OS resolve it safely with NoDefaultCurrentDirectoryInExePath protection
       return { mode: 'system', command: 'rg', args: [] }
     }
+  }
+
+  const sidecarPath = getSidecarRipgrepPath()
+  if (sidecarPath) {
+    return { mode: 'builtin', command: sidecarPath, args: [] }
   }
 
   // In bundled (native) mode, ripgrep is statically compiled into bun-internal

@@ -1,5 +1,13 @@
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'fs'
-import { dirname } from 'path'
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'fs'
+import { dirname, join, resolve } from 'path'
 
 const pkg = await Bun.file(new URL('../package.json', import.meta.url)).json() as {
   name: string
@@ -166,6 +174,132 @@ const defines = {
 const bunTargetArg = args.find(a => a.startsWith('--bun-target='))
 const bunTarget = bunTargetArg ? bunTargetArg.slice('--bun-target='.length) : 'bun'
 
+// The compiled runtime cannot execute files from Bun's embedded filesystem, so
+// ripgrep ships as a platform-specific sidecar next to the binary.
+const RIPGREP_VERSION = '14.1.1'
+
+const ripgrepTriples: Record<string, string> = {
+  'darwin-arm64': 'aarch64-apple-darwin',
+  'darwin-x64': 'x86_64-apple-darwin',
+  'linux-x64': 'x86_64-unknown-linux-musl',
+  'linux-arm64': 'aarch64-unknown-linux-gnu',
+  'windows-x64': 'x86_64-pc-windows-msvc',
+}
+
+function ripgrepTripleForTarget(target: string): string | null {
+  if (target === 'bun') {
+    return ripgrepTriples[`${process.platform}-${process.arch}`] ?? null
+  }
+  const match = /^bun-(darwin|linux|windows)-(x64|arm64)/.exec(target)
+  return match ? (ripgrepTriples[`${match[1]}-${match[2]}`] ?? null) : null
+}
+
+function extractRipgrep(
+  archivePath: string,
+  archiveBase: string,
+  archiveIsZip: boolean,
+  cacheDir: string,
+  binaryName: string,
+): string | null {
+  if (archiveIsZip) {
+    const extract = Bun.spawnSync(['unzip', '-oq', archivePath, '-d', cacheDir])
+    if (extract.exitCode !== 0) {
+      return null
+    }
+    return join(cacheDir, archiveBase, binaryName)
+  }
+
+  const extract = Bun.spawnSync([
+    'tar',
+    '-xzf',
+    archivePath,
+    '-C',
+    cacheDir,
+    '--strip-components=1',
+    `${archiveBase}/${binaryName}`,
+  ])
+  return extract.exitCode === 0 ? join(cacheDir, binaryName) : null
+}
+
+async function downloadRipgrep(triple: string): Promise<string | null> {
+  const isWindows = triple.includes('windows')
+  const binaryName = isWindows ? 'rg.exe' : 'rg'
+  const cacheDir = resolve('.cache', 'ripgrep', triple)
+  const binaryPath = join(cacheDir, binaryName)
+  if (existsSync(binaryPath)) {
+    return binaryPath
+  }
+
+  const archiveBase = `ripgrep-${RIPGREP_VERSION}-${triple}`
+  const archiveExtension = isWindows ? 'zip' : 'tar.gz'
+  const archivePath = resolve('.cache', 'ripgrep', `${archiveBase}.${archiveExtension}`)
+  if (!existsSync(archivePath)) {
+    const url = `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/${archiveBase}.${archiveExtension}`
+    let response: Response
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(300_000) })
+    } catch (error) {
+      console.warn(`[build] ripgrep download failed: ${(error as Error).message}`)
+      return null
+    }
+    if (!response.ok) {
+      console.warn(`[build] ripgrep download failed (${response.status}): ${url}`)
+      return null
+    }
+    // Write atomically so an interrupted download is not reused as a cache hit.
+    const partialPath = `${archivePath}.part`
+    mkdirSync(dirname(archivePath), { recursive: true })
+    await Bun.write(partialPath, response)
+    renameSync(partialPath, archivePath)
+  }
+
+  mkdirSync(cacheDir, { recursive: true })
+  const extracted = extractRipgrep(
+    archivePath,
+    archiveBase,
+    isWindows,
+    cacheDir,
+    binaryName,
+  )
+  if (!extracted || !existsSync(extracted)) {
+    console.warn(`[build] failed to extract ripgrep from ${archivePath}`)
+    unlinkSync(archivePath)
+    return null
+  }
+  if (extracted !== binaryPath) {
+    copyFileSync(extracted, binaryPath)
+  }
+
+  return binaryPath
+}
+
+async function copyRipgrepNextToBinary(
+  outfile: string,
+  target: string,
+): Promise<void> {
+  const binaryName = target.includes('windows') ? 'rg.exe' : 'rg'
+  const override = process.env.RIPGREP_BINARY
+  let source = override && existsSync(override) ? override : null
+
+  if (!source) {
+    const triple = ripgrepTripleForTarget(target)
+    if (!triple) {
+      console.warn(`[build] no ripgrep build for target ${target}`)
+      return
+    }
+    source = await downloadRipgrep(triple)
+  }
+
+  if (!source) {
+    return
+  }
+
+  const destination = resolve(dirname(outfile), binaryName)
+  copyFileSync(source, destination)
+  chmodSync(destination, 0o755)
+  console.log(`Bundled ${binaryName} → ${destination}`)
+}
+
 const cmd = [
   'bun',
   'build',
@@ -225,3 +359,5 @@ exec "\$(dirname "\$0")/${outfile.replace(/.*\//, '')}.bin" "\$@"
 writeFileSync(outfile, wrapperScript, { mode: 0o755 })
 
 console.log(`Built ${binFile} → wrapper ${outfile} (config: ~/.zgent)`)
+
+await copyRipgrepNextToBinary(outfile, bunTarget)
