@@ -319,7 +319,7 @@ export async function initBridgeCore(
   const rawApi = createBridgeApiClient({
     baseUrl,
     getAccessToken,
-    runnerVersion: MACRO.VERSION,
+    runnerVersion: MACRO.CLAUDE_CODE_VERSION,
     onDebug: logForDebugging,
     onAuth401,
     getTrustedDeviceToken,

@@ -240,27 +240,24 @@ bun run build
 
 ### Build Variants
 
-| Command | Output | Features | Description |
-|---|---|---|---|
-| `bun run build` | `./dist/zgent` | `VOICE_MODE` only | Production-like binary |
-| `bun run build:dev` | `./dist/zgent-dev` | `VOICE_MODE` only | Dev version stamp |
-| `bun run build:dev:full` | `./dist/zgent-dev` | All 54 experimental flags | Full unlock build |
-| `bun run compile` | `./dist/zgent` | `VOICE_MODE` only | Same as `bun run build` |
-| `bun run build:dev:full:linux` / `:arm` | `./dist/zgent-linux` / `./dist/zgent-arm` | All experimental flags | Cross-compiled Linux x64 / arm64 (glibc) |
-| `bun run build:dev:full:linux-musl` / `:arm-musl` | `./dist/zgent-linux-musl` / `./dist/zgent-arm-musl` | All experimental flags | Cross-compiled Linux x64 / arm64 (musl, Alpine) |
+| Command | Output | Description |
+|---|---|---|
+| `bun run build` | `./dist/zgent` | Release build, all feature flags enabled |
+| `bun run build:dev` | `./dist/zgent-dev` | Same features plus a dev version stamp (build time + commit); local development only |
+| `bun run build:linux` / `build:arm` | `./dist/zgent-linux` / `./dist/zgent-arm` | Release build cross-compiled for Linux x64 / arm64 (glibc) |
+| `bun run build:linux-musl` / `build:arm-musl` | `./dist/zgent-linux-musl` / `./dist/zgent-arm-musl` | Release build cross-compiled for Linux x64 / arm64 (musl, Alpine) |
+
+`zgent --version` prints zgent's own version and the upstream Claude Code release it is based on, e.g. `0.1.3 (zgent, based on Claude Code 2.1.87)`.
 
 Each build is a single self-contained executable (ripgrep is embedded). Copy that one file to another machine with the same OS/CPU to run it there; see [DEPLOY.md](DEPLOY.md#binary-distribution) for target requirements and limitations.
 
 ### Custom Feature Flags
 
-Enable specific flags without the full bundle:
+Every build enables the standard feature set in `scripts/build.ts`. Add a flag outside that set with `--feature`:
 
 ```bash
-# Enable just ultraplan and ultrathink
-bun run ./scripts/build.ts --feature=ULTRAPLAN --feature=ULTRATHINK
-
-# Add a flag on top of the dev build
-bun run ./scripts/build.ts --dev --feature=BRIDGE_MODE
+bun run ./scripts/build.ts --feature=SOME_FLAG
+bun run ./scripts/build.ts --dev --feature=SOME_FLAG
 ```
 
 ---
@@ -313,7 +310,7 @@ bun run dev
 
 ## Experimental Features
 
-The `bun run build:dev:full` build enables all 54 working feature flags. Highlights:
+Every build enables the working feature flags. Highlights:
 
 ### Interaction & UI
 

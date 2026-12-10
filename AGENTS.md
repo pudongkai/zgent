@@ -206,6 +206,23 @@ consistency with established project conventions beats introducing a second styl
 - **MUST** delete an abstraction when removing it makes the code easier to read,
   change, and verify without losing a real invariant.
 
+## Builds and versions
+
+- `bun run build` (and the cross-compiled `build:linux`, `build:arm`,
+  `build:linux-musl`, `build:arm-musl`) are release builds with every feature
+  flag enabled. `bun run build:dev` produces `dist/zgent-dev` with the same
+  features plus a dev version stamp and development-mode runtime; use it only
+  locally.
+- `package.json` `version` is zgent's own version (`MACRO.VERSION`).
+  `claudeCodeVersion` is the upstream Claude Code release the source tracks
+  (`MACRO.CLAUDE_CODE_VERSION`).
+- **MUST** use `MACRO.CLAUDE_CODE_VERSION` wherever the version is read as a
+  Claude Code version: request headers and user agents, attribution
+  fingerprints, MCP client info, SDK init messages, GrowthBook attributes and
+  min-version configs, IDE extension checks, Anthropic analytics, and the
+  upstream changelog. Use `MACRO.VERSION` for zgent's own display, logs and
+  local data.
+
 ## Git/PR Workflow
 - Recent human commit format: (type) imperative summary.
 - Examples from this repo: (feat) add deployment script, (fix) add shebang to index.ts for execution in github actions, (chore) bump cli version.

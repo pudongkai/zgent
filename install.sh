@@ -122,15 +122,15 @@ install_deps() {
 build_binary() {
   info "Building zgent (all experimental features enabled)..."
   cd "$INSTALL_DIR"
-  bun run build:dev:full
-  ok "Binary built: $INSTALL_DIR/dist/zgent-dev"
+  bun run build
+  ok "Binary built: $INSTALL_DIR/dist/zgent"
 }
 
 link_binary() {
   local link_dir="$HOME/.local/bin"
   mkdir -p "$link_dir"
 
-  ln -sf "$INSTALL_DIR/dist/zgent-dev" "$link_dir/zgent"
+  ln -sf "$INSTALL_DIR/dist/zgent" "$link_dir/zgent"
   ok "Symlinked: $link_dir/zgent"
 
   if ! echo "$PATH" | tr ':' '\n' | grep -qx "$link_dir"; then
@@ -174,6 +174,6 @@ printf "  ${BOLD}Or log in with Claude.ai:${RESET}\n"
 printf "    ${CYAN}zgent /login${RESET}\n"
 echo ""
 printf "  ${DIM}Source: $INSTALL_DIR${RESET}\n"
-printf "  ${DIM}Binary: $INSTALL_DIR/dist/zgent-dev${RESET}\n"
+printf "  ${DIM}Binary: $INSTALL_DIR/dist/zgent${RESET}\n"
 printf "  ${DIM}Link:   ~/.local/bin/zgent${RESET}\n"
 echo ""

@@ -165,8 +165,8 @@ export function checkBridgeMinVersion(): string | null {
     const config = getDynamicConfig_CACHED_MAY_BE_STALE<{
       minVersion: string
     }>('tengu_bridge_min_version', { minVersion: '0.0.0' })
-    if (config.minVersion && lt(MACRO.VERSION, config.minVersion)) {
-      return `Your version of zgent (${MACRO.VERSION}) is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`zgent update\` to update.`
+    if (config.minVersion && lt(MACRO.CLAUDE_CODE_VERSION, config.minVersion)) {
+      return `Your version of zgent (based on Claude Code ${MACRO.CLAUDE_CODE_VERSION}) is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`zgent update\` to update.`
     }
   }
   return null

@@ -7,6 +7,8 @@ import {
 } from 'src/utils/autoUpdater.js'
 import { regenerateCompletionCache } from 'src/utils/completionCache.js'
 import {
+  formatAutoUpdaterDisabledReason,
+  getAutoUpdaterDisabledReason,
   getGlobalConfig,
   type InstallMethod,
   saveGlobalConfig,
@@ -28,8 +30,16 @@ import { gte } from 'src/utils/semver.js'
 import { getInitialSettings } from 'src/utils/settings/settings.js'
 
 export async function update() {
-  logEvent('tengu_update_check', {})
   writeToStdout(`Current version: ${MACRO.VERSION}\n`)
+  const disabledReason = getAutoUpdaterDisabledReason()
+  if (disabledReason?.type === 'no-release-channel') {
+    writeToStdout(
+      `Updates are not available: ${formatAutoUpdaterDisabledReason(disabledReason)}. Rebuild from source to upgrade.\n`,
+    )
+    await gracefulShutdown(0)
+    return
+  }
+  logEvent('tengu_update_check', {})
 
   const channel = getInitialSettings()?.autoUpdatesChannel ?? 'latest'
   writeToStdout(`Checking for updates to ${channel} version...\n`)

@@ -1,7 +1,7 @@
 # ── zgent Docker image (Alpine, musl) ─────────────────────────────────────────
 #
 # Pre-build the Linux binary on the host before running docker build:
-#   bun run build:dev:full:linux-musl  # cross-compiles to bun-linux-x64-musl-baseline
+#   bun run build:linux-musl  # cross-compiles to bun-linux-x64-musl-baseline
 #   docker build -t zgent:latest .
 #
 # Or use the helper script:
@@ -40,7 +40,7 @@ RUN apk add --no-cache \
     font-noto-cjk
 
 # dist/zgent-linux-musl: pre-built Linux x86_64 musl baseline binary (cross-compiled on host)
-# Build with: bun run build:dev:full:linux-musl
+# Build with: bun run build:linux-musl
 COPY dist/zgent-linux-musl /usr/local/bin/zgent
 RUN chmod +x /usr/local/bin/zgent
 

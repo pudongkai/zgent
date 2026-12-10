@@ -44,7 +44,7 @@ export function extractFirstMessageText(
  * 1P and 3P (Bedrock, Vertex, Azure) APIs.
  *
  * @param messageText - First user message text content
- * @param version - Version string (from MACRO.VERSION)
+ * @param version - Version string (from MACRO.CLAUDE_CODE_VERSION)
  * @returns 3-character hex fingerprint
  */
 export function computeFingerprint(
@@ -72,5 +72,5 @@ export function computeFingerprintFromMessages(
   messages: (UserMessage | AssistantMessage)[],
 ): string {
   const firstMessageText = extractFirstMessageText(messages)
-  return computeFingerprint(firstMessageText, MACRO.VERSION)
+  return computeFingerprint(firstMessageText, MACRO.CLAUDE_CODE_VERSION)
 }

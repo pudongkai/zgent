@@ -1,15 +1,59 @@
+/**
+ * Build zgent into a single self-contained executable (ripgrep embedded).
+ * Run `bun run ./scripts/build.ts --help` for usage.
+ */
 import { chmodSync, copyFileSync, existsSync, mkdirSync, unlinkSync } from 'fs'
 import { dirname, join, resolve } from 'path'
 
+const USAGE = `zgent build script
+
+Usage:
+  bun run ./scripts/build.ts [options]
+
+Common commands (package.json):
+  bun run build              Release build for this machine     -> dist/zgent
+  bun run build:dev          Dev build (version stamped with
+                             build time and commit)             -> dist/zgent-dev
+  bun run build:linux        Linux x86_64, glibc                -> dist/zgent-linux
+  bun run build:arm          Linux arm64, glibc                 -> dist/zgent-arm
+  bun run build:linux-musl   Linux x86_64, musl (Alpine/Docker) -> dist/zgent-linux-musl
+  bun run build:arm-musl     Linux arm64, musl (Alpine/Docker)  -> dist/zgent-arm-musl
+  ./build-image.sh           Build the musl binary and the Docker image
+
+Options:
+  --dev                  Stamp the version with build time and commit
+  --outfile=<path>       Output path (default: dist/zgent, or dist/zgent-dev with --dev)
+  --bun-target=<target>  Cross-compile target, e.g. bun-linux-x64-musl-baseline
+  --feature=<FLAG>       Enable an extra feature flag (repeatable)
+  -h, --help             Show this help
+
+Notes:
+  The output is one file; copy it to a machine with the same OS/CPU and run it.
+  Config lives in ~/.zgent (override with CLAUDE_CONFIG_DIR).
+  RIPGREP_BINARY=<path> overrides the ripgrep binary that gets embedded.
+`
+
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(USAGE)
+  process.exit(0)
+}
+
+// `version` is zgent's own release version. `claudeCodeVersion` is the upstream
+// Claude Code release this source tree tracks; it is reported wherever Anthropic
+// services, the Agent SDK or IDE extensions interpret the version as a Claude
+// Code version.
 const pkg = await Bun.file(new URL('../package.json', import.meta.url)).json() as {
   name: string
   version: string
+  claudeCodeVersion: string
 }
 
 const args = process.argv.slice(2)
+// `--dev` only stamps the version and enables development-mode runtime
+// behavior; every build compiles the same feature set.
 const dev = args.includes('--dev')
 
-const fullExperimentalFeatures = [
+const enabledFeatures = [
   'AGENT_MEMORY_SNAPSHOT',
   'AGENT_TRIGGERS',
   'AGENT_TRIGGERS_REMOTE',
@@ -79,25 +123,10 @@ function getVersionChangelog(): string {
   )
 }
 
-const defaultFeatures = ['VOICE_MODE', 'TRANSCRIPT_CLASSIFIER']
-const featureSet = new Set(defaultFeatures)
+// `--feature=NAME` adds a flag outside the standard set for local experiments.
+const featureSet = new Set<string>(enabledFeatures)
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i]
-  if (arg === '--feature-set' && args[i + 1]) {
-    if (args[i + 1] === 'dev-full') {
-      for (const feature of fullExperimentalFeatures) {
-        featureSet.add(feature)
-      }
-    }
-    i += 1
-    continue
-  }
-  if (arg === '--feature-set=dev-full') {
-    for (const feature of fullExperimentalFeatures) {
-      featureSet.add(feature)
-    }
-    continue
-  }
   if (arg === '--feature' && args[i + 1]) {
     featureSet.add(args[i + 1]!)
     i += 1
@@ -110,8 +139,6 @@ for (let i = 0; i < args.length; i += 1) {
 const features = [...featureSet]
 
 const outfileArg = args.find(a => a.startsWith('--outfile='))
-// All build outputs live under dist/; `--compile` is accepted for the
-// `compile` script but no longer changes the output location.
 const outfile = outfileArg
   ? outfileArg.slice('--outfile='.length)
   : dev
@@ -147,6 +174,7 @@ const defines = {
   'process.env.CLAUDE_CODE_VERIFY_PLAN': JSON.stringify('false'),
   'process.env.CCR_FORCE_BUNDLE': JSON.stringify('true'),
   'MACRO.VERSION': JSON.stringify(version),
+  'MACRO.CLAUDE_CODE_VERSION': JSON.stringify(pkg.claudeCodeVersion),
   'MACRO.BUILD_TIME': JSON.stringify(buildTime),
   'MACRO.PACKAGE_URL': JSON.stringify(pkg.name),
   'MACRO.NATIVE_PACKAGE_URL': 'undefined',

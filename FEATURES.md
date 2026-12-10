@@ -16,24 +16,17 @@ externalized `@ant/*` packages.
 ## Build Variants
 
 - `bun run build`
-  Builds the regular external binary at `./cli`.
-- `bun run compile`
-  Builds the regular external binary at `./dist/zgent`.
+  Builds the release binary at `./dist/zgent` with the entire "Working
+  Experimental Features" set from `scripts/build.ts`. `CHICAGO_MCP` is left out:
+  it compiles, but the external binary does not boot cleanly with it because
+  startup reaches the missing `@ant/computer-use-mcp` runtime package.
+- `bun run build:linux`, `build:arm`, `build:linux-musl`, `build:arm-musl`
+  Same feature set, cross-compiled to `./dist/zgent-linux`, `./dist/zgent-arm`,
+  `./dist/zgent-linux-musl` and `./dist/zgent-arm-musl`.
 - `bun run build:dev`
-  Builds `./dist/zgent-dev` with a dev-stamped version and experimental GrowthBook key.
-- `bun run build:dev:full`
-  Builds `./dist/zgent-dev` with the entire current "Working Experimental Features"
-  bundle from this document, minus `CHICAGO_MCP`. That flag still compiles,
-  but the external binary does not boot cleanly with it because startup
-  reaches the missing `@ant/computer-use-mcp` runtime package.
-
-## Default Build Flags
-
-- `VOICE_MODE`
-  This is now included in the default build pipeline, not just the dev build.
-  It enables `/voice`, push-to-talk UI, voice notices, and dictation plumbing.
-  Runtime still depends on claude.ai OAuth plus either the native audio module
-  or a fallback recorder such as SoX.
+  Same feature set at `./dist/zgent-dev`, plus a dev-stamped version,
+  development-mode runtime and the experimental GrowthBook key. Local
+  development only.
 
 ## Working Experimental Features
 

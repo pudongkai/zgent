@@ -105,7 +105,7 @@ export const getCoreUserData = memoize(
       deviceId,
       sessionId: getSessionId(),
       email: getEmail(),
-      appVersion: MACRO.VERSION,
+      appVersion: MACRO.CLAUDE_CODE_VERSION,
       platform: getHostPlatformForAnalytics(),
       organizationUuid,
       accountUuid,

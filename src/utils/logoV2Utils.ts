@@ -316,7 +316,7 @@ export function formatModelAndBilling(
  */
 export function getRecentReleaseNotesSync(
   maxItems: number,
-  currentVersion: string = MACRO.VERSION,
+  currentVersion: string = MACRO.CLAUDE_CODE_VERSION,
   lastSeenVersion?: string | null,
 ): string[] {
   // For ants, use bundled changelog

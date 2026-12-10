@@ -925,7 +925,7 @@ function getInstallationEnv(): NodeJS.ProcessEnv | undefined {
 }
 
 function getClaudeCodeVersion() {
-  return MACRO.VERSION
+  return MACRO.CLAUDE_CODE_VERSION
 }
 
 async function getInstalledVSCodeExtensionVersion(

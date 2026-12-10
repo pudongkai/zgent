@@ -90,6 +90,17 @@ export async function doctorHandler(root: Root): Promise<void> {
 export async function installHandler(target: string | undefined, options: {
   force?: boolean;
 }): Promise<void> {
+  // `install` downloads the upstream Claude Code native build, which would
+  // replace zgent; it is unavailable while zgent has no release channel.
+  const {
+    formatAutoUpdaterDisabledReason,
+    getAutoUpdaterDisabledReason
+  } = await import('../../utils/config.js');
+  const disabledReason = getAutoUpdaterDisabledReason();
+  if (disabledReason?.type === 'no-release-channel') {
+    process.stdout.write(`Install is not available: ${formatAutoUpdaterDisabledReason(disabledReason)}. Copy the built binary onto PATH instead.\n`);
+    process.exit(1);
+  }
   const {
     setup
   } = await import('../../setup.js');

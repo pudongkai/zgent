@@ -59,7 +59,7 @@ export async function submitTranscriptShare(
 
     const data = {
       trigger,
-      version: MACRO.VERSION,
+      version: MACRO.CLAUDE_CODE_VERSION,
       platform: process.platform,
       transcript,
       subagentTranscripts:

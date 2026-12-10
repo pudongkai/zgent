@@ -1717,6 +1717,8 @@ export function saveCurrentProjectConfig(
   }
 }
 
+const ZGENT_HAS_NO_RELEASE_CHANNEL = true
+
 export function isAutoUpdaterDisabled(): boolean {
   return getAutoUpdaterDisabledReason() !== null
 }
@@ -1735,6 +1737,7 @@ export function shouldSkipPluginAutoupdate(): boolean {
 }
 
 export type AutoUpdaterDisabledReason =
+  | { type: 'no-release-channel' }
   | { type: 'development' }
   | { type: 'env'; envVar: string }
   | { type: 'config' }
@@ -1743,6 +1746,8 @@ export function formatAutoUpdaterDisabledReason(
   reason: AutoUpdaterDisabledReason,
 ): string {
   switch (reason.type) {
+    case 'no-release-channel':
+      return 'zgent has no auto-update channel'
     case 'development':
       return 'development build'
     case 'env':
@@ -1753,6 +1758,11 @@ export function formatAutoUpdaterDisabledReason(
 }
 
 export function getAutoUpdaterDisabledReason(): AutoUpdaterDisabledReason | null {
+  // The inherited updaters fetch Claude Code releases (npm/GCS) and would
+  // replace the zgent binary with upstream Claude Code, so they never run.
+  if (ZGENT_HAS_NO_RELEASE_CHANNEL) {
+    return { type: 'no-release-channel' }
+  }
   if (process.env.NODE_ENV === 'development') {
     return { type: 'development' }
   }

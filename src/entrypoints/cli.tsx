@@ -1,9 +1,11 @@
 import { feature } from 'bun:bundle';
+import { formatVersionLine } from '../constants/version.js';
 
 // Define MACRO global for development (normally injected by bun build --define)
 if (typeof MACRO === 'undefined') {
   (globalThis as any).MACRO = {
-    VERSION: '2.1.87-dev',
+    VERSION: '0.1.3-dev',
+    CLAUDE_CODE_VERSION: '2.1.87',
     BUILD_TIME: new Date().toISOString(),
     PACKAGE_URL: 'claude-code-source-snapshot',
     FEEDBACK_CHANNEL: 'github',
@@ -45,9 +47,8 @@ async function main(): Promise<void> {
 
   // Fast-path for --version/-v: zero module loading needed
   if (args.length === 1 && (args[0] === '--version' || args[0] === '-v' || args[0] === '-V')) {
-    // MACRO.VERSION is inlined at build time
     // biome-ignore lint/suspicious/noConsole:: intentional console output
-    console.log(`${MACRO.VERSION} (zgent)`);
+    console.log(formatVersionLine());
     return;
   }
 

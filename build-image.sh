@@ -8,8 +8,8 @@
 #   ./build-image.sh --tag v1.2.0     # 追加自定义 tag（仅生产模式）
 #
 # Mac ARM 本地测试（无需 Docker）:
-#   bun run build:dev:full            # 构建 macOS 原生二进制 ./dist/zgent-dev
-#   ./dist/zgent-dev                         # 直接运行，最快
+#   bun run build                     # 构建 macOS 原生二进制 ./dist/zgent
+#   ./dist/zgent                      # 直接运行，最快
 set -euo pipefail
 
 VERSION=$(node -e "process.stdout.write(require('./package.json').version)")
@@ -21,6 +21,7 @@ EXTRA_TAG=""
 
 for arg in "$@"; do
   case "${arg}" in
+    -h|--help)  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --dev-arm)  BUILD_ARM=true ;;
     --all)      BUILD_PROD=true; BUILD_ARM=true ;;
     --tag=*)    EXTRA_TAG="${arg#--tag=}" ;;
@@ -34,7 +35,7 @@ done
 # ── 生产镜像 (linux/amd64) ────────────────────────────────────────────────────
 if [[ "${BUILD_PROD}" == "true" ]]; then
   echo "==> [PROD] 交叉编译 Linux x86_64 (bun-linux-x64-musl-baseline)..."
-  bun run build:dev:full:linux-musl
+  bun run build:linux-musl
   echo "  ✓ dist/zgent-linux-musl ($(du -sh dist/zgent-linux-musl | cut -f1))"
 
   echo ""
@@ -50,7 +51,7 @@ fi
 if [[ "${BUILD_ARM}" == "true" ]]; then
   echo ""
   echo "==> [DEV-ARM] 编译 Linux ARM64 (bun-linux-arm64-musl)..."
-  bun run build:dev:full:arm-musl
+  bun run build:arm-musl
   echo "  ✓ dist/zgent-arm-musl ($(du -sh dist/zgent-arm-musl | cut -f1))"
 
   echo ""
@@ -69,4 +70,4 @@ docker images zgent --format "  {{.Repository}}:{{.Tag}}\t{{.Size}}\t{{.CreatedA
 echo ""
 echo "提示："
 echo "  生产镜像导出:  docker save zgent:v${VERSION} | gzip > zgent-v${VERSION}.tar.gz"
-echo "  本地直接测试:  bun run build:dev:full && ./dist/zgent-dev  (无需 Docker)"
+echo "  本地直接测试:  bun run build && ./dist/zgent  (无需 Docker)"
