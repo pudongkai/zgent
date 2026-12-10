@@ -92,7 +92,6 @@ const enabledFeatures = [
   'ULTRATHINK',
   'UNATTENDED_RETRY',
   'VERIFICATION_AGENT',
-  'VOICE_MODE',
 ] as const
 
 function runCommand(cmd: string[]): string | null {

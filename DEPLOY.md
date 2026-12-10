@@ -85,7 +85,7 @@ source tree, so they degrade instead of failing:
 |---|---|
 | Image resizing (Read tool, pasted images) | Images within 2000×2000 px and the size limit are sent unchanged. Larger ones return "Unable to resize image … Please resize the image" instead of being downscaled (sharp's native addon cannot load from a single-file binary). |
 | Clipboard image paste (macOS) | Falls back to `osascript`. |
-| Voice mode | Native audio capture is missing; falls back to SoX `rec` / `arecord` when installed; without them voice input is unavailable. |
+| Voice mode | Not included in zgent builds. |
 | Modifier-key detection, deep links, Chrome / computer-use integrations | Disabled. |
 | Bash sandbox on Linux | Unavailable (needs seccomp helpers that are not shipped). |
 

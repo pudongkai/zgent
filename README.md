@@ -318,7 +318,6 @@ Every build enables the working feature flags. Highlights:
 |---|---|
 | `ULTRAPLAN` | Remote multi-agent planning on Claude Code web (Opus-class) |
 | `ULTRATHINK` | Deep thinking mode -- type "ultrathink" to boost reasoning effort |
-| `VOICE_MODE` | Push-to-talk voice input and dictation |
 | `TOKEN_BUDGET` | Token budget tracking and usage warnings |
 | `HISTORY_PICKER` | Interactive prompt history picker |
 | `MESSAGE_ACTIONS` | Message action entrypoints in the UI |

@@ -64,8 +64,6 @@ explicitly called out as default-on.
   Enables `/ultraplan`, prompt triggers, and exit-plan affordances.
 - `ULTRATHINK`
   Enables the extra thinking-depth mode switch.
-- `VOICE_MODE`
-  Enables voice toggling, dictation keybindings, voice notices, and voice UI.
 
 ### Agent, Memory, and Planning Experiments
 
@@ -165,9 +163,8 @@ These bundle today, but I would still treat them as experimental because they
 have meaningful runtime caveats:
 
 - `VOICE_MODE`
-  Bundles cleanly, but requires claude.ai OAuth and a local recording backend.
-  The native audio module is optional now; on this machine the fallback path
-  asks for `brew install sox`.
+  Not enabled in zgent builds: it requires claude.ai OAuth for speech-to-text
+  and a native recording module the standalone binary cannot load.
 - `NATIVE_CLIPBOARD_IMAGE`
   Bundles cleanly, but only accelerates macOS clipboard reads when
   `image-processor-napi` is present.
