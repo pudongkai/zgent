@@ -1,12 +1,4 @@
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from 'fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, unlinkSync } from 'fs'
 import { dirname, join, resolve } from 'path'
 
 const pkg = await Bun.file(new URL('../package.json', import.meta.url)).json() as {
@@ -15,7 +7,6 @@ const pkg = await Bun.file(new URL('../package.json', import.meta.url)).json() a
 }
 
 const args = process.argv.slice(2)
-const compile = args.includes('--compile')
 const dev = args.includes('--dev')
 
 const fullExperimentalFeatures = [
@@ -119,15 +110,13 @@ for (let i = 0; i < args.length; i += 1) {
 const features = [...featureSet]
 
 const outfileArg = args.find(a => a.startsWith('--outfile='))
+// All build outputs live under dist/; `--compile` is accepted for the
+// `compile` script but no longer changes the output location.
 const outfile = outfileArg
   ? outfileArg.slice('--outfile='.length)
-  : compile
-    ? dev
-      ? './dist/cli-dev'
-      : './dist/cli'
-    : dev
-      ? './cli-dev'
-      : './cli'
+  : dev
+    ? './dist/zgent-dev'
+    : './dist/zgent'
 const buildTime = new Date().toISOString()
 const version = dev ? getDevVersion(pkg.version) : pkg.version
 
@@ -174,143 +163,74 @@ const defines = {
 const bunTargetArg = args.find(a => a.startsWith('--bun-target='))
 const bunTarget = bunTargetArg ? bunTargetArg.slice('--bun-target='.length) : 'bun'
 
-// The compiled runtime cannot execute files from Bun's embedded filesystem, so
-// ripgrep ships as a platform-specific sidecar next to the binary.
-const RIPGREP_VERSION = '14.1.1'
-
-const ripgrepTriples: Record<string, string> = {
-  'darwin-arm64': 'aarch64-apple-darwin',
-  'darwin-x64': 'x86_64-apple-darwin',
-  'linux-x64': 'x86_64-unknown-linux-musl',
-  'linux-arm64': 'aarch64-unknown-linux-gnu',
-  'windows-x64': 'x86_64-pc-windows-msvc',
+// Ripgrep is embedded in the executable as a Bun asset and extracted to disk on
+// first use (src/utils/embeddedRipgrep.ts), so a copied binary works on
+// machines without rg. The binaries come from the Agent SDK's vendor directory,
+// which is pinned by bun.lock and statically linked on Linux (glibc and musl).
+const ripgrepVendorDirs: Record<string, string> = {
+  'darwin-arm64': 'arm64-darwin',
+  'darwin-x64': 'x64-darwin',
+  'linux-arm64': 'arm64-linux',
+  'linux-x64': 'x64-linux',
+  'windows-arm64': 'arm64-win32',
+  'windows-x64': 'x64-win32',
 }
 
-function ripgrepTripleForTarget(target: string): string | null {
+function targetPlatformKey(target: string): string | null {
   if (target === 'bun') {
-    return ripgrepTriples[`${process.platform}-${process.arch}`] ?? null
+    const platform = process.platform === 'win32' ? 'windows' : process.platform
+    return `${platform}-${process.arch}`
   }
   const match = /^bun-(darwin|linux|windows)-(x64|arm64)/.exec(target)
-  return match ? (ripgrepTriples[`${match[1]}-${match[2]}`] ?? null) : null
+  return match ? `${match[1]}-${match[2]}` : null
 }
 
-function extractRipgrep(
-  archivePath: string,
-  archiveBase: string,
-  archiveIsZip: boolean,
-  cacheDir: string,
-  binaryName: string,
-): string | null {
-  if (archiveIsZip) {
-    const extract = Bun.spawnSync(['unzip', '-oq', archivePath, '-d', cacheDir])
-    if (extract.exitCode !== 0) {
-      return null
-    }
-    return join(cacheDir, archiveBase, binaryName)
+/**
+ * Copies the target's ripgrep to `.cache/ripgrep/<platform>/` under the name
+ * `rg`/`rg.exe`, which is the asset name the runtime looks for.
+ * RIPGREP_BINARY overrides the source binary.
+ */
+function stageRipgrep(target: string): string {
+  const platformKey = targetPlatformKey(target)
+  const vendorDir = platformKey ? ripgrepVendorDirs[platformKey] : undefined
+  if (!platformKey || !vendorDir) {
+    throw new Error(`[build] no ripgrep available for target ${target}`)
   }
-
-  const extract = Bun.spawnSync([
-    'tar',
-    '-xzf',
-    archivePath,
-    '-C',
-    cacheDir,
-    '--strip-components=1',
-    `${archiveBase}/${binaryName}`,
-  ])
-  return extract.exitCode === 0 ? join(cacheDir, binaryName) : null
+  const binaryName = platformKey.startsWith('windows') ? 'rg.exe' : 'rg'
+  const source =
+    process.env.RIPGREP_BINARY ??
+    resolve(
+      'node_modules/@anthropic-ai/claude-agent-sdk/vendor/ripgrep',
+      vendorDir,
+      binaryName,
+    )
+  if (!existsSync(source)) {
+    throw new Error(
+      `[build] ripgrep not found at ${source}; run \`bun install\` or set RIPGREP_BINARY`,
+    )
+  }
+  const stagedDir = resolve('.cache', 'ripgrep', platformKey)
+  mkdirSync(stagedDir, { recursive: true })
+  const staged = join(stagedDir, binaryName)
+  copyFileSync(source, staged)
+  chmodSync(staged, 0o755)
+  return staged
 }
 
-async function downloadRipgrep(triple: string): Promise<string | null> {
-  const isWindows = triple.includes('windows')
-  const binaryName = isWindows ? 'rg.exe' : 'rg'
-  const cacheDir = resolve('.cache', 'ripgrep', triple)
-  const binaryPath = join(cacheDir, binaryName)
-  if (existsSync(binaryPath)) {
-    return binaryPath
-  }
-
-  const archiveBase = `ripgrep-${RIPGREP_VERSION}-${triple}`
-  const archiveExtension = isWindows ? 'zip' : 'tar.gz'
-  const archivePath = resolve('.cache', 'ripgrep', `${archiveBase}.${archiveExtension}`)
-  if (!existsSync(archivePath)) {
-    const url = `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/${archiveBase}.${archiveExtension}`
-    let response: Response
-    try {
-      response = await fetch(url, { signal: AbortSignal.timeout(300_000) })
-    } catch (error) {
-      console.warn(`[build] ripgrep download failed: ${(error as Error).message}`)
-      return null
-    }
-    if (!response.ok) {
-      console.warn(`[build] ripgrep download failed (${response.status}): ${url}`)
-      return null
-    }
-    // Write atomically so an interrupted download is not reused as a cache hit.
-    const partialPath = `${archivePath}.part`
-    mkdirSync(dirname(archivePath), { recursive: true })
-    await Bun.write(partialPath, response)
-    renameSync(partialPath, archivePath)
-  }
-
-  mkdirSync(cacheDir, { recursive: true })
-  const extracted = extractRipgrep(
-    archivePath,
-    archiveBase,
-    isWindows,
-    cacheDir,
-    binaryName,
-  )
-  if (!extracted || !existsSync(extracted)) {
-    console.warn(`[build] failed to extract ripgrep from ${archivePath}`)
-    unlinkSync(archivePath)
-    return null
-  }
-  if (extracted !== binaryPath) {
-    copyFileSync(extracted, binaryPath)
-  }
-
-  return binaryPath
-}
-
-async function copyRipgrepNextToBinary(
-  outfile: string,
-  target: string,
-): Promise<void> {
-  const binaryName = target.includes('windows') ? 'rg.exe' : 'rg'
-  const override = process.env.RIPGREP_BINARY
-  let source = override && existsSync(override) ? override : null
-
-  if (!source) {
-    const triple = ripgrepTripleForTarget(target)
-    if (!triple) {
-      console.warn(`[build] no ripgrep build for target ${target}`)
-      return
-    }
-    source = await downloadRipgrep(triple)
-  }
-
-  if (!source) {
-    return
-  }
-
-  const destination = resolve(dirname(outfile), binaryName)
-  copyFileSync(source, destination)
-  chmodSync(destination, 0o755)
-  console.log(`Bundled ${binaryName} → ${destination}`)
-}
+const stagedRipgrep = stageRipgrep(bunTarget)
 
 const cmd = [
   'bun',
   'build',
   './src/entrypoints/cli.tsx',
+  stagedRipgrep,
   '--compile',
   '--target',
   bunTarget,
   '--format',
   'esm',
   '--outfile',
-  `${outfile}.bin`,
+  outfile,
   '--minify',
   '--bytecode',
   '--packages',
@@ -342,22 +262,14 @@ if (proc.exitCode !== 0) {
   process.exit(proc.exitCode ?? 1)
 }
 
-// The binary is built to `{outfile}.bin`. Create a shell wrapper at `{outfile}`
-// that sets CLAUDE_CONFIG_DIR so this build uses its own isolated config,
-// separate from the official Claude Code installation at ~/.claude.
-const binFile = `${outfile}.bin`
-if (existsSync(binFile)) {
-  chmodSync(binFile, 0o755)
+chmodSync(outfile, 0o755)
+
+// Earlier builds produced `{outfile}.bin` plus a shell wrapper at `{outfile}`.
+// The executable now defaults to ~/.zgent on its own, so drop the stale copy.
+const legacyBinFile = `${outfile}.bin`
+if (existsSync(legacyBinFile)) {
+  unlinkSync(legacyBinFile)
+  console.log(`Removed legacy ${legacyBinFile}`)
 }
 
-const wrapperScript = `#!/bin/sh
-# Launch zgent CLI with its own isolated configuration directory.
-# Override by setting CLAUDE_CONFIG_DIR in the environment before running.
-export CLAUDE_CONFIG_DIR="\${CLAUDE_CONFIG_DIR:-\$HOME/.zgent}"
-exec "\$(dirname "\$0")/${outfile.replace(/.*\//, '')}.bin" "\$@"
-`
-writeFileSync(outfile, wrapperScript, { mode: 0o755 })
-
-console.log(`Built ${binFile} → wrapper ${outfile} (config: ~/.zgent)`)
-
-await copyRipgrepNextToBinary(outfile, bunTarget)
+console.log(`Built ${outfile} (target: ${bunTarget}, config: ~/.zgent)`)

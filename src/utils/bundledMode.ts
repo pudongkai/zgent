@@ -11,12 +11,17 @@ export function isRunningWithBun(): boolean {
 
 /**
  * Detects if running as a Bun-compiled standalone executable.
- * This checks for embedded files which are present in compiled binaries.
+ * The entry module of a compiled binary lives in Bun's virtual filesystem
+ * (`/$bunfs/` on POSIX, `B:/~BUN/` on Windows). Embedded files are checked as
+ * well for builds that embed assets.
  */
 export function isInBundledMode(): boolean {
-  return (
-    typeof Bun !== 'undefined' &&
-    Array.isArray(Bun.embeddedFiles) &&
-    Bun.embeddedFiles.length > 0
-  )
+  if (typeof Bun === 'undefined') {
+    return false
+  }
+  const entry = Bun.main.replaceAll('\\', '/')
+  if (entry.startsWith('/$bunfs/') || entry.includes('/~BUN/')) {
+    return true
+  }
+  return Array.isArray(Bun.embeddedFiles) && Bun.embeddedFiles.length > 0
 }

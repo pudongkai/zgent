@@ -234,18 +234,22 @@ curl -fsSL https://bun.sh/install | bash
 ```bash
 git clone https://github.com/paoloanzn/free-code.git
 cd free-code
-bun build
-./cli
+bun run build
+./dist/zgent
 ```
 
 ### Build Variants
 
 | Command | Output | Features | Description |
 |---|---|---|---|
-| `bun run build` | `./cli` | `VOICE_MODE` only | Production-like binary |
-| `bun run build:dev` | `./cli-dev` | `VOICE_MODE` only | Dev version stamp |
-| `bun run build:dev:full` | `./cli-dev` | All 54 experimental flags | Full unlock build |
-| `bun run compile` | `./dist/cli` | `VOICE_MODE` only | Alternative output path |
+| `bun run build` | `./dist/zgent` | `VOICE_MODE` only | Production-like binary |
+| `bun run build:dev` | `./dist/zgent-dev` | `VOICE_MODE` only | Dev version stamp |
+| `bun run build:dev:full` | `./dist/zgent-dev` | All 54 experimental flags | Full unlock build |
+| `bun run compile` | `./dist/zgent` | `VOICE_MODE` only | Same as `bun run build` |
+| `bun run build:dev:full:linux` / `:arm` | `./dist/zgent-linux` / `./dist/zgent-arm` | All experimental flags | Cross-compiled Linux x64 / arm64 (glibc) |
+| `bun run build:dev:full:linux-musl` / `:arm-musl` | `./dist/zgent-linux-musl` / `./dist/zgent-arm-musl` | All experimental flags | Cross-compiled Linux x64 / arm64 (musl, Alpine) |
+
+Each build is a single self-contained executable (ripgrep is embedded). Copy that one file to another machine with the same OS/CPU to run it there; see [DEPLOY.md](DEPLOY.md#binary-distribution) for target requirements and limitations.
 
 ### Custom Feature Flags
 
@@ -265,19 +269,19 @@ bun run ./scripts/build.ts --dev --feature=BRIDGE_MODE
 
 ```bash
 # Interactive REPL (default)
-./cli
+./dist/zgent
 
 # One-shot mode
-./cli -p "what files are in this directory?"
+./dist/zgent -p "what files are in this directory?"
 
 # Specify a model
-./cli --model claude-opus-4-6
+./dist/zgent --model claude-opus-4-6
 
 # Run from source (slower startup)
 bun run dev
 
 # OAuth login
-./cli /login
+./dist/zgent /login
 ```
 
 ### Environment Variables Reference

@@ -1,7 +1,7 @@
-# ── zgent Docker image ─────────────────────────────────────────────────────
+# ── zgent Docker image (Alpine, musl) ─────────────────────────────────────────
 #
 # Pre-build the Linux binary on the host before running docker build:
-#   bun run build:dev:full:linux       # cross-compiles to bun-linux-x64-baseline
+#   bun run build:dev:full:linux-musl  # cross-compiles to bun-linux-x64-musl-baseline
 #   docker build -t zgent:latest .
 #
 # Or use the helper script:
@@ -10,32 +10,49 @@
 # Why no builder stage: bun --compile requires AVX which QEMU (Apple Silicon)
 # does not support. Cross-compilation on the host avoids the issue entirely.
 
-FROM zbyte.tencentcloudcr.com/cloudservice/node:18-bookworm-slim-chromium
+FROM alpine:3.20
 
-# git: required by Claude Code file tools and version detection
-# python3 + python3-requests: skill scripts (inject.py etc.)
+# libstdc++ + libgcc: runtime libraries the Bun executable links against on musl
+# bash: required by the Bash tool (Alpine only ships busybox sh)
+# git: file tools and version detection
+# python3 + py3-requests: skill scripts (inject.py etc.)
 # postgresql-client: psql used by demo data load scripts
 # curl + zip + unzip: cowbot_skill.sh iterating tool
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# nodejs + npm + chromium + fonts: Node-based skills and headless browser use
+RUN apk add --no-cache \
+    libstdc++ \
+    libgcc \
+    bash \
     git \
     python3 \
-    python3-requests \
+    py3-requests \
     postgresql-client \
     curl \
     zip \
     unzip \
-    && rm -rf /var/lib/apt/lists/*
+    nodejs \
+    npm \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ttf-freefont \
+    font-noto-cjk
 
-# cli-linux: pre-built Linux x86_64 baseline binary (cross-compiled on host)
-# Build with: bun run build:dev:full:linux
-COPY cli-linux /usr/local/bin/zgent
+# dist/zgent-linux-musl: pre-built Linux x86_64 musl baseline binary (cross-compiled on host)
+# Build with: bun run build:dev:full:linux-musl
+COPY dist/zgent-linux-musl /usr/local/bin/zgent
 RUN chmod +x /usr/local/bin/zgent
 
-# Isolate config from host ~/.claude to avoid conflicts with official Claude Code
+# Config lives in a mounted volume instead of the default ~/.zgent
 ENV CLAUDE_CONFIG_DIR=/config
 ENV TERM=xterm-256color
 # Mark as sandbox so --dangerously-skip-permissions works when running as root
 ENV IS_SANDBOX=1
+ENV SHELL=/bin/bash
+ENV CHROME_BIN=/usr/bin/chromium-browser
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+ENV PUPPETEER_SKIP_DOWNLOAD=1
 
 WORKDIR /workspace
 

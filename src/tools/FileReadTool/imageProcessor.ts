@@ -1,5 +1,6 @@
 import type { Buffer } from 'buffer'
 import { isInBundledMode } from '../../utils/bundledMode.js'
+import { logForDebugging } from '../../utils/debug.js'
 
 export type SharpInstance = {
   metadata(): Promise<{ width: number; height: number; format: string }>
@@ -48,9 +49,9 @@ export async function getImageProcessor(): Promise<SharpFunction> {
       imageProcessorModule = { default: sharp }
       return sharp
     } catch {
-      // Fall back to sharp if native module is not available
-      // biome-ignore lint/suspicious/noConsole: intentional warning
-      console.warn(
+      // The native module is not shipped with zgent builds; sharp is the
+      // expected path, so this is not worth surfacing on the terminal.
+      logForDebugging(
         'Native image processor not available, falling back to sharp',
       )
     }

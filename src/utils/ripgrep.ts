@@ -1,6 +1,5 @@
 import type { ChildProcess, ExecFileException } from 'child_process'
 import { execFile, spawn } from 'child_process'
-import { existsSync } from 'fs'
 import memoize from 'lodash-es/memoize.js'
 import { homedir } from 'os'
 import * as path from 'path'
@@ -8,6 +7,7 @@ import { logEvent } from 'src/services/analytics/index.js'
 import { fileURLToPath } from 'url'
 import { isInBundledMode } from './bundledMode.js'
 import { logForDebugging } from './debug.js'
+import { extractEmbeddedRipgrep } from './embeddedRipgrep.js'
 import { isEnvDefinedFalsy } from './envUtils.js'
 import { execFileNoThrow } from './execFileNoThrow.js'
 import { findExecutable } from './findExecutable.js'
@@ -29,16 +29,6 @@ type RipgrepConfig = {
   argv0?: string
 }
 
-/**
- * Compiled builds place a platform ripgrep beside the executable because the
- * Bun runtime cannot spawn files from its embedded filesystem.
- */
-function getSidecarRipgrepPath(): string | null {
-  const binaryName = process.platform === 'win32' ? 'rg.exe' : 'rg'
-  const candidate = path.join(path.dirname(process.execPath), binaryName)
-  return existsSync(candidate) ? candidate : null
-}
-
 const getRipgrepConfig = memoize((): RipgrepConfig => {
   const userWantsSystemRipgrep = isEnvDefinedFalsy(
     process.env.USE_BUILTIN_RIPGREP,
@@ -55,19 +45,12 @@ const getRipgrepConfig = memoize((): RipgrepConfig => {
     }
   }
 
-  const sidecarPath = getSidecarRipgrepPath()
-  if (sidecarPath) {
-    return { mode: 'builtin', command: sidecarPath, args: [] }
-  }
-
-  // In bundled (native) mode, ripgrep is statically compiled into bun-internal
-  // and dispatches based on argv[0]. We spawn ourselves with argv0='rg'.
+  // Compiled builds carry their own ripgrep so they work on machines without
+  // rg installed; running from source uses the vendor directory instead.
   if (isInBundledMode()) {
-    return {
-      mode: 'embedded',
-      command: process.execPath,
-      args: ['--no-config'],
-      argv0: 'rg',
+    const embeddedPath = extractEmbeddedRipgrep()
+    if (embeddedPath) {
+      return { mode: 'embedded', command: embeddedPath, args: [] }
     }
   }
 

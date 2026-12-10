@@ -3,13 +3,87 @@
 ## Build Image
 
 ```bash
-# Build locally
-docker build -t zgent:latest .
+# Build locally (compiles dist/zgent-linux-musl, then builds the image)
+./build-image.sh
+
+# Or by hand: the Dockerfile copies the pre-built dist/zgent-linux-musl
+bun run build:dev:full:linux-musl
+docker build --platform linux/amd64 -t zgent:latest .
 
 # Build and push to registry
 docker build -t your-registry/zgent:latest .
 docker push your-registry/zgent:latest
 ```
+
+---
+
+## Binary Distribution
+
+Every build produces **one self-contained executable**. Copy that single file to
+another machine of the same OS/CPU and run it; the target needs no Bun, Node.js,
+ripgrep, repository checkout or `node_modules`.
+
+| Build command | Output | Target |
+|---|---|---|
+| `bun run build` / `bun run build:dev:full` | `./dist/zgent` / `./dist/zgent-dev` | Same OS/CPU as the build host |
+| `bun run build:dev:full:linux` | `./dist/zgent-linux` | Linux x86_64, glibc (Debian, Ubuntu, RHEL…), baseline CPU (no AVX2 needed) |
+| `bun run build:dev:full:arm` | `./dist/zgent-arm` | Linux arm64, glibc |
+| `bun run build:dev:full:linux-musl` | `./dist/zgent-linux-musl` | Linux x86_64, musl (Alpine), baseline CPU |
+| `bun run build:dev:full:arm-musl` | `./dist/zgent-arm-musl` | Linux arm64, musl (Alpine) |
+
+```bash
+scp dist/zgent-dev user@host:~/.local/bin/zgent   # any name works
+zgent                                       # interactive
+zgent -p "summarise this repo"              # one-shot
+```
+
+**Target machine requirements**
+
+- macOS: same architecture as the build host (arm64 or x86_64). The binary is
+  ad-hoc signed, which is enough when it is copied with `scp`, `rsync`, a USB
+  drive or `curl`. Files fetched through a browser, AirDrop or chat apps carry
+  the `com.apple.quarantine` attribute and Gatekeeper blocks them (the launch
+  hangs or shows an "unidentified developer" dialog). Remove it once before the
+  first run: `xattr -d com.apple.quarantine zgent`. If a launch was already
+  blocked, allow it under System Settings → Privacy & Security or copy the file
+  again.
+- Linux glibc builds: glibc-based distributions (Debian, Ubuntu, RHEL…). They
+  do not start on Alpine; use the musl builds there.
+- Linux musl builds (Alpine): `apk add libstdc++ libgcc bash`. The Bun runtime
+  links against libstdc++, and the Bash tool needs `bash` or `zsh`.
+- Bash tool: `bash` or `zsh` must exist (preinstalled on macOS and most glibc
+  distributions).
+- Recommended, not required: `git` (git status, diffs, repository detection).
+  On a Mac without the Xcode Command Line Tools, the first git call opens the
+  CLT install prompt.
+
+**What the first run creates**
+
+- `~/.zgent/` — config directory (settings, sessions, history, plugins). Put
+  `settings.json` (model, endpoint, API key in `env`) here. Override the
+  location with `CLAUDE_CONFIG_DIR`.
+- `~/.zgent/vendor/ripgrep/rg-<hash>/rg` — ripgrep embedded in the executable,
+  extracted on first use because the OS cannot execute files inside the
+  binary. The directory name changes when the bundled ripgrep changes, so
+  upgrades never reuse a stale copy. If `~/.zgent` is not writable it falls back
+  to `$TMPDIR/zgent-ripgrep-<uid>/`. A system `rg` on `PATH` takes precedence;
+  set `USE_BUILTIN_RIPGREP=1` to always use the embedded one.
+- macOS: OAuth credentials (only for `/login`) go to the Keychain under a
+  service name derived from the config directory, separate from the official
+  Claude Code entry.
+
+**Features not available in the standalone binary**
+
+These depend on native modules or internal packages that are not part of this
+source tree, so they degrade instead of failing:
+
+| Feature | Behaviour in the binary |
+|---|---|
+| Image resizing (Read tool, pasted images) | Images within 2000×2000 px and the size limit are sent unchanged. Larger ones return "Unable to resize image … Please resize the image" instead of being downscaled (sharp's native addon cannot load from a single-file binary). |
+| Clipboard image paste (macOS) | Falls back to `osascript`. |
+| Voice mode | Native audio capture is missing; falls back to SoX `rec` / `arecord` when installed; without them voice input is unavailable. |
+| Modifier-key detection, deep links, Chrome / computer-use integrations | Disabled. |
+| Bash sandbox on Linux | Unavailable (needs seccomp helpers that are not shipped). |
 
 ---
 
