@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "free-code.name" . }}
+  name: {{ include "zgent.name" . }}
   labels:
-    {{- include "free-code.labels" . | nindent 4 }}
+    {{- include "zgent.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app.kubernetes.io/name: free-code
+      app.kubernetes.io/name: zgent
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
       labels:
-        {{- include "free-code.labels" . | nindent 8 }}
+        {{- include "zgent.labels" . | nindent 8 }}
     spec:
       containers:
-        - name: free-code
+        - name: zgent
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           # Keep stdin open and allocate a TTY so kubectl exec -it works
@@ -27,7 +27,7 @@ spec:
           {{- if .Values.command }}
           command: {{ toJson .Values.command }}
           {{- else }}
-          command: ["/bin/bash", "-c", "free-code || exec bash"]
+          command: ["/bin/bash", "-c", "zgent || exec bash"]
           {{- end }}
           {{- if .Values.args }}
           args: {{ toJson .Values.args }}
@@ -39,7 +39,7 @@ spec:
               value: xterm-256color
           envFrom:
             - secretRef:
-                name: {{ include "free-code.secretRef" . }}
+                name: {{ include "zgent.secretRef" . }}
           volumeMounts:
             - name: workspace
               mountPath: /workspace
@@ -51,10 +51,10 @@ spec:
       volumes:
         - name: workspace
           persistentVolumeClaim:
-            claimName: {{ include "free-code.workspacePvcName" . }}
+            claimName: {{ include "zgent.workspacePvcName" . }}
         - name: config
           persistentVolumeClaim:
-            claimName: {{ include "free-code.configPvcName" . }}
+            claimName: {{ include "zgent.configPvcName" . }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

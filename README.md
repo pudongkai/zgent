@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/screenshot.png" alt="free-code" width="720" />
+  <img src="assets/screenshot.png" alt="zgent" width="720" />
 </p>
 
-<h1 align="center">free-code</h1>
+<h1 align="center">zgent</h1>
 
 <p align="center">
   <strong>The free build of Claude Code.</strong><br>
@@ -26,9 +26,9 @@
 curl -fsSL https://raw.githubusercontent.com/paoloanzn/free-code/main/install.sh | bash
 ```
 
-Checks your system, installs Bun if needed, clones the repo, builds with all experimental features enabled, and symlinks `free-code` on your PATH.
+Checks your system, installs Bun if needed, clones the repo, builds with all experimental features enabled, and symlinks `zgent` on your PATH.
 
-Then run `free-code` and use the `/login` command to authenticate with your preferred model provider.
+Then run `zgent` and use the `/login` command to authenticate with your preferred model provider.
 
 ---
 
@@ -77,7 +77,7 @@ Claude Code ships with 88 feature flags gated behind `bun:bundle` compile-time s
 
 ## Model Providers
 
-free-code supports **five API providers** out of the box. Set the corresponding environment variable to switch providers -- no code changes needed.
+zgent supports **five API providers** out of the box. Set the corresponding environment variable to switch providers -- no code changes needed.
 
 ### Anthropic (Direct API) -- Default
 
@@ -101,7 +101,7 @@ Use OpenAI's Codex models for code generation. Requires a Codex subscription.
 
 ```bash
 export CLAUDE_CODE_USE_OPENAI=1
-free-code
+zgent
 ```
 
 ### OpenAI-Compatible (DeepSeek, GLM, vLLM, LiteLLM …)
@@ -129,7 +129,7 @@ export OPENAI_DEFAULT_MODEL="deepseek-v4-flash"
 # GLM:
 # export OPENAI_BASE_URL="https://open.bigmodel.cn/api/paas/v4"
 # export OPENAI_DEFAULT_MODEL="glm-4.5"
-free-code
+zgent
 ```
 
 ### AWS Bedrock
@@ -139,7 +139,7 @@ Route requests through your AWS account via Amazon Bedrock.
 ```bash
 export CLAUDE_CODE_USE_BEDROCK=1
 export AWS_REGION="us-east-1"   # or AWS_DEFAULT_REGION
-free-code
+zgent
 ```
 
 Uses your standard AWS credentials (environment variables, `~/.aws/config`, or IAM role). Models are mapped to Bedrock ARN format automatically (e.g., `us.anthropic.claude-opus-4-6-v1`).
@@ -158,7 +158,7 @@ Route requests through your GCP project via Vertex AI.
 
 ```bash
 export CLAUDE_CODE_USE_VERTEX=1
-free-code
+zgent
 ```
 
 Uses Google Cloud Application Default Credentials (`gcloud auth application-default login`). Models are mapped to Vertex format automatically (e.g., `claude-opus-4-6@latest`).
@@ -170,7 +170,7 @@ Use Anthropic Foundry for dedicated deployments.
 ```bash
 export CLAUDE_CODE_USE_FOUNDRY=1
 export ANTHROPIC_FOUNDRY_API_KEY="..."
-free-code
+zgent
 ```
 
 Supports custom deployment IDs as model names.
@@ -210,7 +210,7 @@ Equivalent `~/.claude/settings.json` fragment (for manual setup or other switche
 }
 ```
 
-After switching, restart free-code for the new provider to take effect.
+After switching, restart zgent for the new provider to take effect.
 
 > **How it works internally**: `src/utils/managedEnv.ts` calls `Object.assign(process.env, settings.env)` at startup, so any key written to `settings.json → env` is equivalent to setting that environment variable before launch. cc-switch leverages this mechanism to swap provider configs atomically (temp-file + rename) without touching the running process.
 

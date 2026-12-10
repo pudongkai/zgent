@@ -186,7 +186,7 @@ function convertAssistantMessage(content: Block[]): OpenAIMessage {
 }
 
 /**
- * Claude Code yields one assistant message per streamed content block, so
+ * zgent yields one assistant message per streamed content block, so
  * thinking and tool_use can arrive as adjacent assistant entries. OpenAI
  * rejects consecutive assistant messages, so they are folded into one.
  */

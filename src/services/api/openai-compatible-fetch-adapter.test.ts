@@ -278,7 +278,7 @@ describe('anthropicToOpenAIRequest – thinking blocks', () => {
   })
 
   test('consecutive assistant messages (thinking then tool_use) are merged', () => {
-    // This replicates per-block-stop yielding: Claude Code yields one
+    // This replicates per-block-stop yielding: zgent yields one
     // AssistantMessage per content_block_stop, so thinking and tool_use
     // become two consecutive assistant entries in the history.
     const r = convert({

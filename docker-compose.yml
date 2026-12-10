@@ -1,10 +1,10 @@
 # x-base: shared config for all services (YAML anchor)
 x-base: &base
-  image: free-code:dev-arm   # ARM 开发镜像，用 ./build-image.sh --dev-arm 构建
+  image: zgent:dev-arm   # ARM 开发镜像，用 ./build-image.sh --dev-arm 构建
   stdin_open: true
   tty: true
   # Docker Compose auto-loads .env from the project directory for ${VAR} substitution.
-  # For a separate credentials file: ENV_FILE=.env.secret docker compose run --rm free-code
+  # For a separate credentials file: ENV_FILE=.env.secret docker compose run --rm zgent
   environment:
     - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-}
@@ -25,16 +25,16 @@ x-base: &base
     - CLAUDE_CONFIG_DIR=/config
   volumes:
     - ${WORKSPACE:-.}:/workspace
-    - free-code-config:/config
+    - zgent-config:/config
   working_dir: /workspace
 
 services:
-  # 直接启动 free-code REPL
-  # docker compose run --rm free-code
-  free-code:
+  # 直接启动 zgent REPL
+  # docker compose run --rm zgent
+  zgent:
     <<: *base
 
-  # 先进入 bash，再手动运行 free-code
+  # 先进入 bash，再手动运行 zgent
   # docker compose run --rm shell
   shell:
     <<: *base
@@ -42,4 +42,4 @@ services:
     command: []   # 清除 Dockerfile CMD，避免 --dangerously-skip-permissions 透传给 bash
 
 volumes:
-  free-code-config:
+  zgent-config:

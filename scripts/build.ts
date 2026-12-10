@@ -217,7 +217,7 @@ if (existsSync(binFile)) {
 }
 
 const wrapperScript = `#!/bin/sh
-# Launch free-code CLI with its own isolated configuration directory.
+# Launch zgent CLI with its own isolated configuration directory.
 # Override by setting CLAUDE_CONFIG_DIR in the environment before running.
 export CLAUDE_CONFIG_DIR="\${CLAUDE_CONFIG_DIR:-\$HOME/.zgent}"
 exec "\$(dirname "\$0")/${outfile.replace(/.*\//, '')}.bin" "\$@"

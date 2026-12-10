@@ -1,6 +1,6 @@
 # Regression Test Skill
 
-对 `free-code:dev-arm` 镜像同时回归测试 OpenAI 协议（DeepSeek）和 Anthropic 协议（GLM），
+对 `zgent:dev-arm` 镜像同时回归测试 OpenAI 协议（DeepSeek）和 Anthropic 协议（GLM），
 验证工具调用链路（Bash + WebFetch）端到端正常。
 
 ## 前提
@@ -31,8 +31,8 @@ OPENAI_DEFAULT_MODEL=deepseek-v4-flash
 
 ```bash
 # ── OpenAI 协议：DeepSeek ──────────────────────────────────────────────────────
-docker compose run --rm --entrypoint sh free-code \
-  -c "free-code --dangerously-skip-permissions --model deepseek-v4-flash \
+docker compose run --rm --entrypoint sh zgent \
+  -c "zgent --dangerously-skip-permissions --model deepseek-v4-flash \
       -p '用bash列出当前目录的文件，并获取一下杭州今天的天气' 2>/dev/null" \
   > /tmp/test-deepseek.log 2>&1 &
 DEEPSEEK_PID=$!
@@ -47,8 +47,8 @@ docker compose run --rm \
   -e ANTHROPIC_BASE_URL="${ANTHROPIC_BASE_URL}" \
   -e ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-glm-5.1}" \
   -e ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-glm-5.1}" \
-  --entrypoint sh free-code \
-  -c "free-code --dangerously-skip-permissions --model glm-5.1 \
+  --entrypoint sh zgent \
+  -c "zgent --dangerously-skip-permissions --model glm-5.1 \
       -p '用bash列出当前目录的文件，并获取一下杭州今天的天气' 2>/dev/null" \
   > /tmp/test-glm.log 2>&1 &
 GLM_PID=$!

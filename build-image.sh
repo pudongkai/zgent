@@ -39,11 +39,11 @@ if [[ "${BUILD_PROD}" == "true" ]]; then
 
   echo ""
   echo "==> [PROD] 构建 Docker 镜像 (linux/amd64)..."
-  TAGS=("-t" "free-code:latest" "-t" "free-code:v${VERSION}" "-t" "free-code:${GIT_SHA}")
-  [[ -n "${EXTRA_TAG}" ]] && TAGS+=("-t" "free-code:${EXTRA_TAG}")
+  TAGS=("-t" "zgent:latest" "-t" "zgent:v${VERSION}" "-t" "zgent:${GIT_SHA}")
+  [[ -n "${EXTRA_TAG}" ]] && TAGS+=("-t" "zgent:${EXTRA_TAG}")
 
   docker build --platform linux/amd64 "${TAGS[@]}" .
-  echo "  ✓ free-code:latest / v${VERSION} / ${GIT_SHA}"
+  echo "  ✓ zgent:latest / v${VERSION} / ${GIT_SHA}"
 fi
 
 # ── 开发测试镜像 (linux/arm64，Mac ARM 用) ────────────────────────────────────
@@ -57,16 +57,16 @@ if [[ "${BUILD_ARM}" == "true" ]]; then
   echo "==> [DEV-ARM] 构建测试镜像 (linux/arm64)..."
   docker build \
     --platform linux/arm64 \
-    -t "free-code:dev-arm" \
+    -t "zgent:dev-arm" \
     -f Dockerfile.dev-arm \
     .
-  echo "  ✓ free-code:dev-arm"
+  echo "  ✓ zgent:dev-arm"
 fi
 
 echo ""
 echo "✓ 完成:"
-docker images free-code --format "  {{.Repository}}:{{.Tag}}\t{{.Size}}\t{{.CreatedAt}}" | head -10
+docker images zgent --format "  {{.Repository}}:{{.Tag}}\t{{.Size}}\t{{.CreatedAt}}" | head -10
 echo ""
 echo "提示："
-echo "  生产镜像导出:  docker save free-code:v${VERSION} | gzip > free-code-v${VERSION}.tar.gz"
+echo "  生产镜像导出:  docker save zgent:v${VERSION} | gzip > zgent-v${VERSION}.tar.gz"
 echo "  本地直接测试:  bun run build:dev:full && ./cli-dev  (无需 Docker)"

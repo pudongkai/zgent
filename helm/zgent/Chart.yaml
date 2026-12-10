@@ -1,0 +1,6 @@
+apiVersion: v2
+name: zgent
+description: zgent — the free build of Claude Code CLI
+type: application
+version: 0.1.0
+appVersion: "2.1.87"

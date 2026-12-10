@@ -18,7 +18,7 @@ export function formatSSE(event: string, data: unknown): string {
 /**
  * Maps an OpenAI finish_reason to an Anthropic stop_reason. A response that
  * produced tool calls is reported as tool_use even when the server says
- * "stop", because Claude Code only runs tools on tool_use; a truncated
+ * "stop", because zgent only runs tools on tool_use; a truncated
  * response stays max_tokens so the partial tool input is not executed.
  */
 export function mapFinishReason(

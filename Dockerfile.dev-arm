@@ -1,7 +1,7 @@
 # Dockerfile.dev-arm — 仅用于 Mac ARM 本地测试
 # 基础镜像用官方 node（支持 arm64），不含 chromium
 # 构建方式: ./build-image.sh --dev-arm
-# 生成镜像: free-code:dev-arm  (linux/arm64，不交付给客户)
+# 生成镜像: zgent:dev-arm  (linux/arm64，不交付给客户)
 FROM node:18-bookworm-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -15,13 +15,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # cli-arm: 宿主机 bun 编译的 Linux ARM64 二进制
-COPY cli-arm /usr/local/bin/free-code
-RUN chmod +x /usr/local/bin/free-code
+COPY cli-arm /usr/local/bin/zgent
+RUN chmod +x /usr/local/bin/zgent
 
 ENV CLAUDE_CONFIG_DIR=/config
 ENV TERM=xterm-256color
 ENV IS_SANDBOX=1
 
 WORKDIR /workspace
-ENTRYPOINT ["free-code"]
+ENTRYPOINT ["zgent"]
 CMD ["--dangerously-skip-permissions"]

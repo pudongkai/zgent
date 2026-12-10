@@ -2,9 +2,9 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "free-code.name" . }}-workspace
+  name: {{ include "zgent.name" . }}-workspace
   labels:
-    {{- include "free-code.labels" . | nindent 4 }}
+    {{- include "zgent.labels" . | nindent 4 }}
 spec:
   {{- if .Values.workspace.storageClass }}
   storageClassName: {{ .Values.workspace.storageClass }}
@@ -20,9 +20,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "free-code.name" . }}-config
+  name: {{ include "zgent.name" . }}-config
   labels:
-    {{- include "free-code.labels" . | nindent 4 }}
+    {{- include "zgent.labels" . | nindent 4 }}
 spec:
   {{- if .Values.config.storageClass }}
   storageClassName: {{ .Values.config.storageClass }}

@@ -5,7 +5,7 @@ export default {
   type: 'local-jsx',
   name: 'model',
   get description() {
-    return `Set the AI model for Claude Code (currently ${renderModelName(getMainLoopModel())})`
+    return `Set the AI model for zgent (currently ${renderModelName(getMainLoopModel())})`
   },
   argumentHint: '[model]',
   immediate: true,

@@ -1,8 +1,8 @@
-# ── free-code Docker image ─────────────────────────────────────────────────────
+# ── zgent Docker image ─────────────────────────────────────────────────────
 #
 # Pre-build the Linux binary on the host before running docker build:
 #   bun run build:dev:full:linux       # cross-compiles to bun-linux-x64-baseline
-#   docker build -t free-code:latest .
+#   docker build -t zgent:latest .
 #
 # Or use the helper script:
 #   ./build-image.sh
@@ -28,8 +28,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # cli-linux: pre-built Linux x86_64 baseline binary (cross-compiled on host)
 # Build with: bun run build:dev:full:linux
-COPY cli-linux /usr/local/bin/free-code
-RUN chmod +x /usr/local/bin/free-code
+COPY cli-linux /usr/local/bin/zgent
+RUN chmod +x /usr/local/bin/zgent
 
 # Isolate config from host ~/.claude to avoid conflicts with official Claude Code
 ENV CLAUDE_CONFIG_DIR=/config
@@ -39,5 +39,5 @@ ENV IS_SANDBOX=1
 
 WORKDIR /workspace
 
-ENTRYPOINT ["free-code"]
+ENTRYPOINT ["zgent"]
 CMD ["--dangerously-skip-permissions"]

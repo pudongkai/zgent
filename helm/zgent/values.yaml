@@ -1,5 +1,5 @@
 image:
-  repository: free-code
+  repository: zgent
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -16,7 +16,7 @@ provider:
     enabled: true
 
     # ── Option A: reference an existing k8s Secret ───────────────────────────
-    # kubectl create secret generic free-code-llm \
+    # kubectl create secret generic zgent-llm \
     #   --from-literal=OPENAI_API_KEY=xxx \
     #   --from-literal=OPENAI_BASE_URL=http://glm.internal/v1
     existingSecret: ""          # Secret name; if set, inline values below are ignored

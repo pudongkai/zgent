@@ -1,16 +1,16 @@
-{{- define "free-code.name" -}}
+{{- define "zgent.name" -}}
 {{- .Release.Name | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{- define "free-code.labels" -}}
-app.kubernetes.io/name: free-code
+{{- define "zgent.labels" -}}
+app.kubernetes.io/name: zgent
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
-{{- define "free-code.secretName" -}}
-{{ include "free-code.name" . }}-secret
+{{- define "zgent.secretName" -}}
+{{ include "zgent.name" . }}-secret
 {{- end }}
 
 {{/*
@@ -18,7 +18,7 @@ Return the secret name that the deployment should reference.
 If the active provider has existingSecret set, use that; otherwise use the
 chart-managed secret.
 */}}
-{{- define "free-code.secretRef" -}}
+{{- define "zgent.secretRef" -}}
 {{- if and .Values.provider.openaiCompatible.enabled .Values.provider.openaiCompatible.existingSecret -}}
   {{- .Values.provider.openaiCompatible.existingSecret -}}
 {{- else if and .Values.provider.anthropic.enabled .Values.provider.anthropic.existingSecret -}}
@@ -26,22 +26,22 @@ chart-managed secret.
 {{- else if and .Values.provider.bedrock.enabled .Values.provider.bedrock.existingSecret -}}
   {{- .Values.provider.bedrock.existingSecret -}}
 {{- else -}}
-  {{- include "free-code.secretName" . -}}
+  {{- include "zgent.secretName" . -}}
 {{- end -}}
 {{- end }}
 
-{{- define "free-code.workspacePvcName" -}}
+{{- define "zgent.workspacePvcName" -}}
 {{- if .Values.workspace.existingClaim -}}
 {{- .Values.workspace.existingClaim -}}
 {{- else -}}
-{{- include "free-code.name" . -}}-workspace
+{{- include "zgent.name" . -}}-workspace
 {{- end -}}
 {{- end }}
 
-{{- define "free-code.configPvcName" -}}
+{{- define "zgent.configPvcName" -}}
 {{- if .Values.config.existingClaim -}}
 {{- .Values.config.existingClaim -}}
 {{- else -}}
-{{- include "free-code.name" . -}}-config
+{{- include "zgent.name" . -}}-config
 {{- end -}}
 {{- end }}

@@ -4,11 +4,11 @@
 
 ```bash
 # Build locally
-docker build -t free-code:latest .
+docker build -t zgent:latest .
 
 # Build and push to registry
-docker build -t your-registry/free-code:latest .
-docker push your-registry/free-code:latest
+docker build -t your-registry/zgent:latest .
+docker push your-registry/zgent:latest
 ```
 
 ---
@@ -28,13 +28,13 @@ cp .env.example .env
 
 ```bash
 # Start interactive session (mounts current directory as /workspace)
-docker compose run --rm free-code
+docker compose run --rm zgent
 
 # Mount a specific project directory
-WORKSPACE=/path/to/project docker compose run --rm free-code
+WORKSPACE=/path/to/project docker compose run --rm zgent
 
 # One-shot mode (no TTY needed)
-docker compose run --rm -T free-code -p "explain this codebase"
+docker compose run --rm -T zgent -p "explain this codebase"
 ```
 
 ### Private Deployment — GLM / DeepSeek / Anthropic-Compatible
@@ -48,7 +48,7 @@ cp .env.example .env.secret
 
 # 2. Edit .env.secret — examples below
 # 3. Run with that file
-ENV_FILE=.env.secret docker compose run --rm free-code
+ENV_FILE=.env.secret docker compose run --rm zgent
 ```
 
 **DeepSeek** (official API, `api.deepseek.com`):
@@ -98,17 +98,17 @@ ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.1
 
 ```bash
 # Anthropic
-helm install free-code ./helm/free-code \
+helm install zgent ./helm/zgent \
   --set provider.anthropic.enabled=true \
   --set provider.anthropic.apiKey=sk-ant-xxx
 
 # OpenAI-Compatible — DeepSeek
-helm install free-code ./helm/free-code \
+helm install zgent ./helm/zgent \
   --set provider.openaiCompatible.apiKey=sk-xxx \
   --set provider.openaiCompatible.baseUrl=https://api.deepseek.com/v1
 
 # OpenAI-Compatible — GLM
-helm install free-code ./helm/free-code \
+helm install zgent ./helm/zgent \
   --set provider.openaiCompatible.apiKey=your-glm-key \
   --set provider.openaiCompatible.baseUrl=https://open.bigmodel.cn/api/paas/v4
 ```
@@ -122,7 +122,7 @@ are never stored in Helm release history.
 
 ```bash
 # GLM private deployment
-kubectl create secret generic free-code-llm \
+kubectl create secret generic zgent-llm \
   --from-literal=CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1 \
   --from-literal=OPENAI_API_KEY=your-glm-key \
   --from-literal=OPENAI_BASE_URL=http://glm.internal/v1 \
@@ -133,7 +133,7 @@ kubectl create secret generic free-code-llm \
 
 ```bash
 # DeepSeek private deployment
-kubectl create secret generic free-code-llm \
+kubectl create secret generic zgent-llm \
   --from-literal=CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1 \
   --from-literal=OPENAI_API_KEY=your-deepseek-key \
   --from-literal=OPENAI_BASE_URL=http://deepseek.internal/v1 \
@@ -144,7 +144,7 @@ kubectl create secret generic free-code-llm \
 
 ```bash
 # Anthropic-compatible third-party (e.g. DashScope)
-kubectl create secret generic free-code-llm \
+kubectl create secret generic zgent-llm \
   --from-literal=ANTHROPIC_API_KEY=your-key \
   --from-literal=ANTHROPIC_BASE_URL=https://dashscope.aliyuncs.com/apps/anthropic \
   --from-literal=ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.1 \
@@ -152,40 +152,40 @@ kubectl create secret generic free-code-llm \
   # ANTHROPIC_DEFAULT_HAIKU_MODEL omitted — auto-falls-back to ANTHROPIC_DEFAULT_SONNET_MODEL
 ```
 
-Or apply the example manifests in `helm/free-code/examples/`:
+Or apply the example manifests in `helm/zgent/examples/`:
 
 ```bash
 # Edit the file first, then:
-kubectl apply -f helm/free-code/examples/secret-glm.yaml
+kubectl apply -f helm/zgent/examples/secret-glm.yaml
 ```
 
 **Step 2 — Install Helm chart referencing the Secret**:
 
 ```bash
-helm install free-code ./helm/free-code \
-  --set provider.openaiCompatible.existingSecret=free-code-llm
+helm install zgent ./helm/zgent \
+  --set provider.openaiCompatible.existingSecret=zgent-llm
 ```
 
-The chart will skip creating its own Secret and use `free-code-llm` directly.
+The chart will skip creating its own Secret and use `zgent-llm` directly.
 No credentials touch Helm values or release history.
 
 **Rotate credentials** — update the Secret without redeploying:
 
 ```bash
-kubectl create secret generic free-code-llm \
+kubectl create secret generic zgent-llm \
   --from-literal=OPENAI_API_KEY=new-key \
   --from-literal=... \
   --dry-run=client -o yaml | kubectl apply -f -
 
 # Restart the pod to pick up the new env values
-kubectl rollout restart deployment/free-code
+kubectl rollout restart deployment/zgent
 ```
 
 ### Interactive terminal via kubectl
 
 ```bash
-kubectl get pod -l app.kubernetes.io/name=free-code
-kubectl exec -it <pod-name> -- free-code
+kubectl get pod -l app.kubernetes.io/name=zgent
+kubectl exec -it <pod-name> -- zgent
 
 # Drop into a shell first
 kubectl exec -it <pod-name> -- bash
@@ -194,19 +194,19 @@ kubectl exec -it <pod-name> -- bash
 ### One-shot task (Helm override)
 
 ```bash
-helm install free-code-task ./helm/free-code \
-  --set provider.openaiCompatible.existingSecret=free-code-llm \
+helm install zgent-task ./helm/zgent \
+  --set provider.openaiCompatible.existingSecret=zgent-llm \
   --set 'command=[]' \
-  --set 'args=["free-code","-p","fix all TypeScript errors in this repo"]'
+  --set 'args=["zgent","-p","fix all TypeScript errors in this repo"]'
 ```
 
 ### Upgrade / Uninstall
 
 ```bash
-helm upgrade free-code ./helm/free-code --reuse-values \
+helm upgrade zgent ./helm/zgent --reuse-values \
   --set image.tag=v2.0.0
 
-helm uninstall free-code
+helm uninstall zgent
 ```
 
 ---
