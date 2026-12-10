@@ -3,11 +3,11 @@
 ## Build Image
 
 ```bash
-# Build locally (compiles dist/zgent-linux-musl, then builds the image)
+# Build locally (compiles dist/zgent-linux-x64-musl, then builds the image)
 ./build-image.sh
 
-# Or by hand: the Dockerfile copies the pre-built dist/zgent-linux-musl
-bun run build:linux-musl
+# Or by hand: the Dockerfile copies the pre-built dist/zgent-linux-x64-musl
+bun run build:linux-x64-musl
 docker build --platform linux/amd64 -t zgent:latest .
 
 # Build and push to registry
@@ -22,19 +22,21 @@ docker push your-registry/zgent:latest
 Every build produces **one self-contained executable**. Copy that single file to
 another machine of the same OS/CPU and run it; the target needs no Bun, Node.js,
 ripgrep, repository checkout or `node_modules`. All of these release builds enable
-the full feature set; `bun run build:dev` (`./dist/zgent-dev`) adds a dev version
+the full feature set; `bun run build:dev` (`./dist/zgent-<os>-<arch>-dev`) adds a dev version
 stamp and is meant for local development only.
 
 | Build command | Output | Target |
 |---|---|---|
-| `bun run build` | `./dist/zgent` | Same OS/CPU as the build host |
-| `bun run build:linux` | `./dist/zgent-linux` | Linux x86_64, glibc (Debian, Ubuntu, RHEL…), baseline CPU (no AVX2 needed) |
-| `bun run build:arm` | `./dist/zgent-arm` | Linux arm64, glibc |
-| `bun run build:linux-musl` | `./dist/zgent-linux-musl` | Linux x86_64, musl (Alpine), baseline CPU |
-| `bun run build:arm-musl` | `./dist/zgent-arm-musl` | Linux arm64, musl (Alpine) |
+| `bun run build` | `./dist/zgent-<os>-<arch>` | Same OS/CPU as the build host |
+| `bun run build:darwin-arm64` | `./dist/zgent-darwin-arm64` | macOS, Apple Silicon |
+| `bun run build:darwin-x64` | `./dist/zgent-darwin-x64` | macOS, Intel |
+| `bun run build:linux-x64` | `./dist/zgent-linux-x64` | Linux x86_64, glibc (Debian, Ubuntu, RHEL…), baseline CPU (no AVX2 needed) |
+| `bun run build:linux-arm64` | `./dist/zgent-linux-arm64` | Linux arm64, glibc |
+| `bun run build:linux-x64-musl` | `./dist/zgent-linux-x64-musl` | Linux x86_64, musl (Alpine), baseline CPU |
+| `bun run build:linux-arm64-musl` | `./dist/zgent-linux-arm64-musl` | Linux arm64, musl (Alpine) |
 
 ```bash
-scp dist/zgent user@host:~/.local/bin/zgent   # any name works
+scp dist/zgent-<os>-<arch> user@host:~/.local/bin/zgent   # any name works
 zgent                                       # interactive
 zgent -p "summarise this repo"              # one-shot
 ```

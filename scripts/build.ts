@@ -11,18 +11,20 @@ Usage:
   bun run ./scripts/build.ts [options]
 
 Common commands (package.json):
-  bun run build              Release build for this machine     -> dist/zgent
-  bun run build:dev          Dev build (version stamped with
-                             build time and commit)             -> dist/zgent-dev
-  bun run build:linux        Linux x86_64, glibc                -> dist/zgent-linux
-  bun run build:arm          Linux arm64, glibc                 -> dist/zgent-arm
-  bun run build:linux-musl   Linux x86_64, musl (Alpine/Docker) -> dist/zgent-linux-musl
-  bun run build:arm-musl     Linux arm64, musl (Alpine/Docker)  -> dist/zgent-arm-musl
-  ./build-image.sh           Build the musl binary and the Docker image
+  bun run build                   Release build for this machine -> dist/zgent-<os>-<arch>
+  bun run build:dev               Dev build, version stamped with
+                                  build time and commit         -> dist/zgent-<os>-<arch>-dev
+  bun run build:darwin-arm64      macOS Apple Silicon          -> dist/zgent-darwin-arm64
+  bun run build:darwin-x64        macOS Intel                  -> dist/zgent-darwin-x64
+  bun run build:linux-x64         Linux x86_64, glibc          -> dist/zgent-linux-x64
+  bun run build:linux-arm64       Linux arm64, glibc           -> dist/zgent-linux-arm64
+  bun run build:linux-x64-musl    Linux x86_64, musl (Alpine)  -> dist/zgent-linux-x64-musl
+  bun run build:linux-arm64-musl  Linux arm64, musl (Alpine)   -> dist/zgent-linux-arm64-musl
+  ./build-image.sh                Build the musl binary and the Docker image
 
 Options:
   --dev                  Stamp the version with build time and commit
-  --outfile=<path>       Output path (default: dist/zgent, or dist/zgent-dev with --dev)
+  --outfile=<path>       Output path (default: dist/zgent-<os>-<arch>[-musl][-dev])
   --bun-target=<target>  Cross-compile target, e.g. bun-linux-x64-musl-baseline
   --feature=<FLAG>       Enable an extra feature flag (repeatable)
   -h, --help             Show this help
@@ -138,12 +140,23 @@ for (let i = 0; i < args.length; i += 1) {
 }
 const features = [...featureSet]
 
+// Allow cross-compilation: --bun-target=bun-linux-x64-baseline etc.
+const bunTargetArg = args.find(a => a.startsWith('--bun-target='))
+const bunTarget = bunTargetArg ? bunTargetArg.slice('--bun-target='.length) : 'bun'
+
+// Output names carry OS and CPU (zgent-darwin-arm64, zgent-linux-x64-musl…) so
+// a copied binary cannot be mistaken for another platform's build.
+function defaultOutfile(): string {
+  const platformKey = targetPlatformKey(bunTarget) ?? 'unknown'
+  const musl = bunTarget.includes('-musl') ? '-musl' : ''
+  const suffix = dev ? '-dev' : ''
+  return `./dist/zgent-${platformKey}${musl}${suffix}`
+}
+
 const outfileArg = args.find(a => a.startsWith('--outfile='))
 const outfile = outfileArg
   ? outfileArg.slice('--outfile='.length)
-  : dev
-    ? './dist/zgent-dev'
-    : './dist/zgent'
+  : defaultOutfile()
 const buildTime = new Date().toISOString()
 const version = dev ? getDevVersion(pkg.version) : pkg.version
 
@@ -187,9 +200,6 @@ const defines = {
   ),
 } as const
 
-// Allow cross-compilation: --bun-target=bun-linux-x64-baseline etc.
-const bunTargetArg = args.find(a => a.startsWith('--bun-target='))
-const bunTarget = bunTargetArg ? bunTargetArg.slice('--bun-target='.length) : 'bun'
 
 // Ripgrep is embedded in the executable as a Bun asset and extracted to disk on
 // first use (src/utils/embeddedRipgrep.ts), so a copied binary works on

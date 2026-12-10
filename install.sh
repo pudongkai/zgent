@@ -119,18 +119,30 @@ install_deps() {
   ok "Dependencies installed"
 }
 
+# Output name written by scripts/build.ts for this machine: zgent-<os>-<arch>
+host_binary_name() {
+  local os arch
+  os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  case "$(uname -m)" in
+    x86_64|amd64) arch="x64" ;;
+    arm64|aarch64) arch="arm64" ;;
+    *) arch="$(uname -m)" ;;
+  esac
+  echo "zgent-${os}-${arch}"
+}
+
 build_binary() {
   info "Building zgent (all experimental features enabled)..."
   cd "$INSTALL_DIR"
   bun run build
-  ok "Binary built: $INSTALL_DIR/dist/zgent"
+  ok "Binary built: $INSTALL_DIR/dist/$(host_binary_name)"
 }
 
 link_binary() {
   local link_dir="$HOME/.local/bin"
   mkdir -p "$link_dir"
 
-  ln -sf "$INSTALL_DIR/dist/zgent" "$link_dir/zgent"
+  ln -sf "$INSTALL_DIR/dist/$(host_binary_name)" "$link_dir/zgent"
   ok "Symlinked: $link_dir/zgent"
 
   if ! echo "$PATH" | tr ':' '\n' | grep -qx "$link_dir"; then
@@ -174,6 +186,6 @@ printf "  ${BOLD}Or log in with Claude.ai:${RESET}\n"
 printf "    ${CYAN}zgent /login${RESET}\n"
 echo ""
 printf "  ${DIM}Source: $INSTALL_DIR${RESET}\n"
-printf "  ${DIM}Binary: $INSTALL_DIR/dist/zgent${RESET}\n"
+printf "  ${DIM}Binary: $INSTALL_DIR/dist/$(host_binary_name)${RESET}\n"
 printf "  ${DIM}Link:   ~/.local/bin/zgent${RESET}\n"
 echo ""

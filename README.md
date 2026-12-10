@@ -235,17 +235,17 @@ curl -fsSL https://bun.sh/install | bash
 git clone https://github.com/paoloanzn/free-code.git
 cd free-code
 bun run build
-./dist/zgent
+./dist/zgent-darwin-arm64
 ```
 
 ### Build Variants
 
 | Command | Output | Description |
 |---|---|---|
-| `bun run build` | `./dist/zgent` | Release build, all feature flags enabled |
-| `bun run build:dev` | `./dist/zgent-dev` | Same features plus a dev version stamp (build time + commit); local development only |
-| `bun run build:linux` / `build:arm` | `./dist/zgent-linux` / `./dist/zgent-arm` | Release build cross-compiled for Linux x64 / arm64 (glibc) |
-| `bun run build:linux-musl` / `build:arm-musl` | `./dist/zgent-linux-musl` / `./dist/zgent-arm-musl` | Release build cross-compiled for Linux x64 / arm64 (musl, Alpine) |
+| `bun run build` | `./dist/zgent-<os>-<arch>` | Release build, all feature flags enabled |
+| `bun run build:dev` | `./dist/zgent-<os>-<arch>-dev` | Same features plus a dev version stamp (build time + commit); local development only |
+| `bun run build:linux-x64` / `build:linux-arm64` | `./dist/zgent-linux-x64` / `./dist/zgent-linux-arm64` | Release build cross-compiled for Linux x64 / arm64 (glibc) |
+| `bun run build:linux-x64-musl` / `build:linux-arm64-musl` | `./dist/zgent-linux-x64-musl` / `./dist/zgent-linux-arm64-musl` | Release build cross-compiled for Linux x64 / arm64 (musl, Alpine) |
 
 `zgent --version` prints zgent's own version and the upstream Claude Code release it is based on, e.g. `0.1.3 (zgent, based on Claude Code 2.1.87)`.
 
@@ -266,19 +266,19 @@ bun run ./scripts/build.ts --dev --feature=SOME_FLAG
 
 ```bash
 # Interactive REPL (default)
-./dist/zgent
+./dist/zgent-darwin-arm64
 
 # One-shot mode
-./dist/zgent -p "what files are in this directory?"
+./dist/zgent-darwin-arm64 -p "what files are in this directory?"
 
 # Specify a model
-./dist/zgent --model claude-opus-4-6
+./dist/zgent-darwin-arm64 --model claude-opus-4-6
 
 # Run from source (slower startup)
 bun run dev
 
 # OAuth login
-./dist/zgent /login
+./dist/zgent-darwin-arm64 /login
 ```
 
 ### Environment Variables Reference

@@ -16,15 +16,15 @@ externalized `@ant/*` packages.
 ## Build Variants
 
 - `bun run build`
-  Builds the release binary at `./dist/zgent` with the entire "Working
+  Builds the release binary at `./dist/zgent-<os>-<arch>` with the entire "Working
   Experimental Features" set from `scripts/build.ts`. `CHICAGO_MCP` is left out:
   it compiles, but the external binary does not boot cleanly with it because
   startup reaches the missing `@ant/computer-use-mcp` runtime package.
-- `bun run build:linux`, `build:arm`, `build:linux-musl`, `build:arm-musl`
-  Same feature set, cross-compiled to `./dist/zgent-linux`, `./dist/zgent-arm`,
-  `./dist/zgent-linux-musl` and `./dist/zgent-arm-musl`.
+- `bun run build:linux-x64`, `build:linux-arm64`, `build:linux-x64-musl`, `build:linux-arm64-musl`
+  Same feature set, cross-compiled to `./dist/zgent-linux-x64`, `./dist/zgent-linux-arm64`,
+  `./dist/zgent-linux-x64-musl` and `./dist/zgent-linux-arm64-musl`.
 - `bun run build:dev`
-  Same feature set at `./dist/zgent-dev`, plus a dev-stamped version,
+  Same feature set at `./dist/zgent-<os>-<arch>-dev`, plus a dev-stamped version,
   development-mode runtime and the experimental GrowthBook key. Local
   development only.
 

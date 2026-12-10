@@ -20,8 +20,8 @@ RUN apk add --no-cache \
     nodejs \
     npm
 
-# dist/zgent-arm-musl: 宿主机 bun 编译的 Linux ARM64 musl 二进制
-COPY dist/zgent-arm-musl /usr/local/bin/zgent
+# dist/zgent-linux-arm64-musl: 宿主机 bun 编译的 Linux ARM64 musl 二进制
+COPY dist/zgent-linux-arm64-musl /usr/local/bin/zgent
 RUN chmod +x /usr/local/bin/zgent
 
 ENV CLAUDE_CONFIG_DIR=/config

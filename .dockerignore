@@ -1,14 +1,14 @@
 node_modules/
 # Build outputs: only the musl binaries copied by the Dockerfiles are sent
 dist/*
-!dist/zgent-linux-musl
-!dist/zgent-arm-musl
+!dist/zgent-linux-x64-musl
+!dist/zgent-linux-arm64-musl
 zgent
 zgent-dev
-zgent-linux
-zgent-arm
-zgent-linux-musl
-zgent-arm-musl
+zgent-linux-x64
+zgent-linux-arm64
+zgent-linux-x64-musl
+zgent-linux-arm64-musl
 cli
 cli-dev
 *.bin

@@ -208,9 +208,9 @@ consistency with established project conventions beats introducing a second styl
 
 ## Builds and versions
 
-- `bun run build` (and the cross-compiled `build:linux`, `build:arm`,
-  `build:linux-musl`, `build:arm-musl`) are release builds with every feature
-  flag enabled. `bun run build:dev` produces `dist/zgent-dev` with the same
+- `bun run build` (and the cross-compiled `build:linux-x64`, `build:linux-arm64`,
+  `build:linux-x64-musl`, `build:linux-arm64-musl`) are release builds with every feature
+  flag enabled. `bun run build:dev` produces `dist/zgent-<os>-<arch>-dev` with the same
   features plus a dev version stamp and development-mode runtime; use it only
   locally.
 - `package.json` `version` is zgent's own version (`MACRO.VERSION`).

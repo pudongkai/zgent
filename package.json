@@ -15,10 +15,12 @@
   "scripts": {
     "build": "bun run ./scripts/build.ts",
     "build:dev": "bun run ./scripts/build.ts --dev",
-    "build:linux": "bun run ./scripts/build.ts --bun-target=bun-linux-x64-baseline --outfile=dist/zgent-linux",
-    "build:arm": "bun run ./scripts/build.ts --bun-target=bun-linux-arm64-baseline --outfile=dist/zgent-arm",
-    "build:linux-musl": "bun run ./scripts/build.ts --bun-target=bun-linux-x64-musl-baseline --outfile=dist/zgent-linux-musl",
-    "build:arm-musl": "bun run ./scripts/build.ts --bun-target=bun-linux-arm64-musl --outfile=dist/zgent-arm-musl",
+    "build:darwin-arm64": "bun run ./scripts/build.ts --bun-target=bun-darwin-arm64",
+    "build:darwin-x64": "bun run ./scripts/build.ts --bun-target=bun-darwin-x64-baseline",
+    "build:linux-x64": "bun run ./scripts/build.ts --bun-target=bun-linux-x64-baseline",
+    "build:linux-arm64": "bun run ./scripts/build.ts --bun-target=bun-linux-arm64-baseline",
+    "build:linux-x64-musl": "bun run ./scripts/build.ts --bun-target=bun-linux-x64-musl-baseline",
+    "build:linux-arm64-musl": "bun run ./scripts/build.ts --bun-target=bun-linux-arm64-musl",
     "dev": "bun run ./src/entrypoints/cli.tsx",
     "test:adapter": "bun test src/services/api/openai-compatible-fetch-adapter.test.ts src/services/api/openai-compatible-fetch-adapter.simulation.test.ts"
   },
