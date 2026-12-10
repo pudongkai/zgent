@@ -2,11 +2,58 @@
 import { CONTEXT_1M_BETA_HEADER } from '../constants/betas.js'
 import { getGlobalConfig } from './config.js'
 import { isEnvTruthy } from './envUtils.js'
-import { getCanonicalName } from './model/model.js'
+import {
+  getCanonicalName,
+  normalizeModelStringForAPI,
+} from './model/model.js'
 import { getModelCapability } from './model/modelCapabilities.js'
 
 // Model context window size (200k tokens for all models right now)
 export const MODEL_CONTEXT_WINDOW_DEFAULT = 200_000
+
+// Canonical names of the Claude models this build knows how to size. Anything
+// else (third-party gateways, custom IDs, future Claude versions) has no
+// reliable window, so CLAUDE_CODE_MAX_CONTEXT_TOKENS is allowed to supply it.
+const KNOWN_MODEL_CANONICAL_NAMES = new Set([
+  'claude-opus-4-6',
+  'claude-opus-4-5',
+  'claude-opus-4-1',
+  'claude-opus-4',
+  'claude-sonnet-4-6',
+  'claude-sonnet-4-5',
+  'claude-sonnet-4',
+  'claude-haiku-4-5',
+  'claude-3-7-sonnet',
+  'claude-3-5-sonnet',
+  'claude-3-5-haiku',
+  'claude-3-opus',
+  'claude-3-sonnet',
+  'claude-3-haiku',
+])
+
+/**
+ * Whether this build has no reliable context-window knowledge for the model.
+ * Dated Claude IDs and provider prefixes still resolve to a known canonical
+ * name, so they are not treated as unknown.
+ */
+export function isUnknownModel(model: string): boolean {
+  const normalized = normalizeModelStringForAPI(model)
+  const canonical = getCanonicalName(normalized)
+  if (KNOWN_MODEL_CANONICAL_NAMES.has(canonical)) {
+    return false
+  }
+  const lowered = normalized.toLowerCase()
+  return !lowered.startsWith('claude-') || lowered !== canonical
+}
+
+function getMaxContextTokensOverride(): number | undefined {
+  const raw = process.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS
+  if (!raw) {
+    return undefined
+  }
+  const parsed = parseInt(raw, 10)
+  return !isNaN(parsed) && parsed > 0 ? parsed : undefined
+}
 
 // Maximum output tokens for compact operations
 export const COMPACT_MAX_OUTPUT_TOKENS = 20_000
@@ -52,17 +99,13 @@ export function getContextWindowForModel(
   model: string,
   betas?: string[],
 ): number {
-  // Allow override via environment variable (ant-only)
-  // This takes precedence over all other context window resolution, including 1M detection,
-  // so users can cap the effective context window for local decisions (auto-compact, etc.)
-  // while still using a 1M-capable endpoint.
-  if (
-    process.env.USER_TYPE === 'ant' &&
-    process.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS
-  ) {
-    const override = parseInt(process.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS, 10)
-    if (!isNaN(override) && override > 0) {
-      return override
+  // Internal users can cap the effective window for any model. This takes
+  // precedence over all other resolution so auto-compact and other local
+  // decisions can stay below a 1M-capable endpoint.
+  if (process.env.USER_TYPE === 'ant') {
+    const internalOverride = getMaxContextTokensOverride()
+    if (internalOverride) {
+      return internalOverride
     }
   }
 
@@ -94,7 +137,47 @@ export function getContextWindowForModel(
       return antModel.contextWindow
     }
   }
+
+  // Unknown models have no built-in window, so let the user supply it. Known
+  // models keep their resolved window even if the variable is set.
+  if (isUnknownModel(model)) {
+    const unknownModelOverride = getMaxContextTokensOverride()
+    if (unknownModelOverride) {
+      return unknownModelOverride
+    }
+  }
+
   return MODEL_CONTEXT_WINDOW_DEFAULT
+}
+
+/**
+ * One-line hint shown when a model outside the known set falls back to the
+ * default window. Returns null when the model is known, already has an
+ * explicit window, or the user opted out of unknown-model enforcement.
+ */
+export function getUnknownModelContextWindowNotice(
+  model: string,
+): string | null {
+  if (!isUnknownModel(model) || has1mContext(model)) {
+    return null
+  }
+  if (getMaxContextTokensOverride()) {
+    return null
+  }
+  if (
+    isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT)
+  ) {
+    return null
+  }
+  const window = getContextWindowForModel(model)
+  const formattedWindow = window.toLocaleString('en-US')
+  const suggestions = [
+    'set CLAUDE_CODE_MAX_CONTEXT_TOKENS to its real window',
+  ]
+  if (!is1mContextDisabled()) {
+    suggestions.push('append [1m] to the model name for 1M context')
+  }
+  return `zgent doesn't recognize the model "${model}", so it assumes a context window of ${formattedWindow} tokens. To change it, ${suggestions.join(' or ')}.`
 }
 
 export function getSonnet1mExpTreatmentEnabled(model: string): boolean {

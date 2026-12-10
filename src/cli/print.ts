@@ -280,6 +280,7 @@ import {
 import { modelSupportsAdaptiveThinking } from 'src/utils/thinking.js'
 import { modelSupportsAutoMode } from 'src/utils/betas.js'
 import { ensureModelStringsInitialized } from 'src/utils/model/modelStrings.js'
+import { getUnknownModelContextWindowNotice } from 'src/utils/context.js'
 import {
   getSessionId,
   setMainLoopModelOverride,
@@ -500,6 +501,15 @@ export async function runHeadless(
     )
     // eslint-disable-next-line custom-rules/no-process-exit
     process.exit(0)
+  }
+
+  // There is no React tree in headless mode, so report the assumed window
+  // directly instead of through the notification queue.
+  const contextWindowNotice = getUnknownModelContextWindowNotice(
+    getMainLoopModel(),
+  )
+  if (contextWindowNotice) {
+    process.stderr.write(`\n${contextWindowNotice}\n`)
   }
 
   // Fire user settings download now so it overlaps with the MCP/tool setup
