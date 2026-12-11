@@ -1,6 +1,19 @@
 import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/index.mjs';
 import type { Command } from '../commands.js';
+import { homedir } from 'os';
+import { join, relative, sep } from 'path';
 import { AGENT_TOOL_NAME } from '../tools/AgentTool/constants.js';
+import { getClaudeConfigHomeDir } from '../utils/envUtils.js';
+
+// Permission rule for the active settings file: `~/` for paths under home,
+// `//` (filesystem root) otherwise, so CLAUDE_CONFIG_DIR is honored.
+function settingsEditRule(): string {
+  const settingsPath = join(getClaudeConfigHomeDir(), 'settings.json');
+  const rel = relative(homedir(), settingsPath);
+  const underHome = rel !== '' && !rel.startsWith('..') && !rel.startsWith(sep) && !/^[a-z]:/i.test(rel);
+  const pattern = underHome ? `~/${rel.split(sep).join('/')}` : `/${settingsPath.split(sep).join('/')}`;
+  return `Edit(${pattern})`;
+}
 const statusline = {
   type: 'prompt',
   description: "Set up zgent's status line UI",
@@ -9,7 +22,9 @@ const statusline = {
   aliases: [],
   name: 'statusline',
   progressMessage: 'setting up statusLine',
-  allowedTools: [AGENT_TOOL_NAME, 'Read(~/**)', 'Edit(~/.claude/settings.json)'],
+  get allowedTools() {
+    return [AGENT_TOOL_NAME, 'Read(~/**)', settingsEditRule()];
+  },
   source: 'builtin',
   disableNonInteractive: true,
   async getPromptForCommand(args): Promise<ContentBlockParam[]> {
