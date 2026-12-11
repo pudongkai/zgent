@@ -44,6 +44,12 @@ RUN apk add --no-cache \
 COPY dist/zgent-linux-x64-musl /usr/local/bin/zgent
 RUN chmod +x /usr/local/bin/zgent
 
+# Entrypoint seeds first-run config (theme, onboarding, /workspace trust,
+# bypass-mode warning skipped) into the config volume when missing
+COPY docker/config-seed/ /etc/zgent/config-seed/
+COPY docker/entrypoint.sh /usr/local/bin/zgent-entrypoint
+RUN chmod +x /usr/local/bin/zgent-entrypoint
+
 # Config lives in a mounted volume instead of the default ~/.zgent
 ENV CLAUDE_CONFIG_DIR=/config
 ENV TERM=xterm-256color
@@ -56,5 +62,5 @@ ENV PUPPETEER_SKIP_DOWNLOAD=1
 
 WORKDIR /workspace
 
-ENTRYPOINT ["zgent"]
+ENTRYPOINT ["zgent-entrypoint"]
 CMD ["--dangerously-skip-permissions"]

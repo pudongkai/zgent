@@ -27,7 +27,7 @@ spec:
           {{- if .Values.command }}
           command: {{ toJson .Values.command }}
           {{- else }}
-          command: ["/bin/bash", "-c", "zgent || exec bash"]
+          command: ["/bin/bash", "-c", "zgent-entrypoint || exec bash"]
           {{- end }}
           {{- if .Values.args }}
           args: {{ toJson .Values.args }}

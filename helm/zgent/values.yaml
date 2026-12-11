@@ -69,7 +69,11 @@ resources:
 
 # ── Runtime ───────────────────────────────────────────────────────────────────
 # Default: keep pod alive for kubectl exec interactive use.
-# One-shot example: args: ["-p", "explain this repo"]
+# One-shot task: set both, since an empty command falls back to the bash
+# wrapper above and ignores args. Nobody answers permission prompts in -p mode,
+# so tools need --dangerously-skip-permissions.
+#   command: ["zgent-entrypoint"]
+#   args: ["--dangerously-skip-permissions", "-p", "explain this repo"]
 command: []
 args: []
 

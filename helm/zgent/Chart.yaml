@@ -3,4 +3,4 @@ name: zgent
 description: zgent — the free build of Claude Code CLI
 type: application
 version: 0.1.0
-appVersion: "0.1.3"
+appVersion: "0.1.4"

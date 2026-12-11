@@ -1,5 +1,5 @@
 # Dockerfile.dev-arm — 仅用于 Mac ARM 本地测试
-# 和生产镜像一样基于 Alpine（musl），只是 CPU 架构为 arm64
+# 和生产镜像（Dockerfile）安装的软件、环境变量一致，只是 CPU 架构为 arm64
 # 构建方式: ./build-image.sh --dev-arm
 # 生成镜像: zgent:dev-arm  (linux/arm64，不交付给客户)
 FROM alpine:3.20
@@ -18,17 +18,31 @@ RUN apk add --no-cache \
     zip \
     unzip \
     nodejs \
-    npm
+    npm \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ttf-freefont \
+    font-noto-cjk
 
 # dist/zgent-linux-arm64-musl: 宿主机 bun 编译的 Linux ARM64 musl 二进制
 COPY dist/zgent-linux-arm64-musl /usr/local/bin/zgent
 RUN chmod +x /usr/local/bin/zgent
 
+# 入口脚本在配置卷缺少时写入首次启动配置（主题、引导、信任 /workspace、跳过 bypass 警告）
+COPY docker/config-seed/ /etc/zgent/config-seed/
+COPY docker/entrypoint.sh /usr/local/bin/zgent-entrypoint
+RUN chmod +x /usr/local/bin/zgent-entrypoint
+
 ENV CLAUDE_CONFIG_DIR=/config
 ENV TERM=xterm-256color
 ENV IS_SANDBOX=1
 ENV SHELL=/bin/bash
+ENV CHROME_BIN=/usr/bin/chromium-browser
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+ENV PUPPETEER_SKIP_DOWNLOAD=1
 
 WORKDIR /workspace
-ENTRYPOINT ["zgent"]
+ENTRYPOINT ["zgent-entrypoint"]
 CMD ["--dangerously-skip-permissions"]

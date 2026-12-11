@@ -111,9 +111,29 @@ docker compose run --rm zgent
 # Mount a specific project directory
 WORKSPACE=/path/to/project docker compose run --rm zgent
 
-# One-shot mode (no TTY needed)
-docker compose run --rm -T zgent -p "explain this codebase"
+# One-shot mode (no TTY needed). Arguments replace the image's default
+# --dangerously-skip-permissions, so pass it again or tool calls are denied.
+docker compose run --rm -T zgent --dangerously-skip-permissions -p "explain this codebase"
+
+# Mac ARM local test image (built by ./build-image.sh --dev-arm)
+ZGENT_IMAGE=zgent:dev-arm docker compose run --rm zgent
 ```
+
+Without compose:
+
+```bash
+docker run --rm -it --env-file .env \
+  -v "$PWD":/workspace -v zgent-config:/config zgent:latest
+```
+
+**First start.** The image entrypoint (`zgent-entrypoint`) copies
+`settings.json` and `.claude.json` from `/etc/zgent/config-seed/` into
+`/config` when they are missing, so the first interactive session goes straight
+to the prompt: dark theme, onboarding done, `/workspace` trusted, and the
+bypass-permissions warning skipped (`skipDangerousModePermissionPrompt`). Files
+already in `/config` are never overwritten. To get the prompts back, delete
+those keys from `/config/settings.json` or `/config/.claude.json`. Ripgrep is
+extracted to `/config/vendor/ripgrep/` on first use.
 
 ### Private Deployment — GLM / DeepSeek / Anthropic-Compatible
 
@@ -126,7 +146,7 @@ cp .env.example .env.secret
 
 # 2. Edit .env.secret — examples below
 # 3. Run with that file
-ENV_FILE=.env.secret docker compose run --rm zgent
+docker compose --env-file .env.secret run --rm zgent
 ```
 
 **DeepSeek** (official API, `api.deepseek.com`):
@@ -274,15 +294,15 @@ kubectl exec -it <pod-name> -- bash
 ```bash
 helm install zgent-task ./helm/zgent \
   --set provider.openaiCompatible.existingSecret=zgent-llm \
-  --set 'command=[]' \
-  --set 'args=["zgent","-p","fix all TypeScript errors in this repo"]'
+  --set 'command=["zgent-entrypoint"]' \
+  --set 'args=["--dangerously-skip-permissions","-p","fix all TypeScript errors in this repo"]'
 ```
 
 ### Upgrade / Uninstall
 
 ```bash
 helm upgrade zgent ./helm/zgent --reuse-values \
-  --set image.tag=v2.0.0
+  --set image.tag=v0.1.4
 
 helm uninstall zgent
 ```
@@ -315,7 +335,7 @@ The model is resolved in this priority order:
 
 ## cc-switch Integration
 
-Write provider config into `~/.claude/settings.json` (or the volume at `/config/settings.json`):
+Write provider config into `~/.zgent/settings.json` (or the volume at `/config/settings.json`):
 
 ```json
 {

@@ -1,10 +1,11 @@
 # x-base: shared config for all services (YAML anchor)
 x-base: &base
-  image: zgent:dev-arm   # ARM 开发镜像，用 ./build-image.sh --dev-arm 构建
+  # 默认用生产镜像；Mac ARM 本地测试：ZGENT_IMAGE=zgent:dev-arm docker compose run --rm zgent
+  image: ${ZGENT_IMAGE:-zgent:latest}
   stdin_open: true
   tty: true
   # Docker Compose auto-loads .env from the project directory for ${VAR} substitution.
-  # For a separate credentials file: ENV_FILE=.env.secret docker compose run --rm zgent
+  # For a separate credentials file: docker compose --env-file .env.secret run --rm zgent
   environment:
     - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-}
@@ -18,6 +19,7 @@ x-base: &base
     - OPENAI_DEFAULT_REASONING_MODEL=${OPENAI_DEFAULT_REASONING_MODEL:-}
     - OPENAI_DEFAULT_FAST_MODEL=${OPENAI_DEFAULT_FAST_MODEL:-}
     - DEBUG_OPENAI_ADAPTER=${DEBUG_OPENAI_ADAPTER:-}
+    - CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-}
     - CLAUDE_CODE_USE_BEDROCK=${CLAUDE_CODE_USE_BEDROCK:-}
     - AWS_REGION=${AWS_REGION:-us-east-1}
     - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
@@ -34,7 +36,7 @@ services:
   zgent:
     <<: *base
 
-  # 先进入 bash，再手动运行 zgent
+  # 先进入 bash，再手动运行 zgent-entrypoint（会先补齐首次启动配置）
   # docker compose run --rm shell
   shell:
     <<: *base
