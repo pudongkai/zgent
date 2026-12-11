@@ -247,7 +247,7 @@ bun run build
 | `bun run build:linux-x64` / `build:linux-arm64` | `./dist/zgent-linux-x64` / `./dist/zgent-linux-arm64` | Release build cross-compiled for Linux x64 / arm64 (glibc) |
 | `bun run build:linux-x64-musl` / `build:linux-arm64-musl` | `./dist/zgent-linux-x64-musl` / `./dist/zgent-linux-arm64-musl` | Release build cross-compiled for Linux x64 / arm64 (musl, Alpine) |
 
-`zgent --version` prints zgent's own version and the upstream Claude Code release it is based on, e.g. `0.1.3 (zgent, based on Claude Code 2.1.87)`.
+`zgent --version` prints zgent's own version and the upstream Claude Code release it is based on, e.g. `0.1.4 (zgent, based on Claude Code 2.1.87)`.
 
 Each build is a single self-contained executable (ripgrep is embedded). Copy that one file to another machine with the same OS/CPU to run it there; see [DEPLOY.md](DEPLOY.md#binary-distribution) for target requirements and limitations.
 
