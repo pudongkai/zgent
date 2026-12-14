@@ -11,6 +11,7 @@ const NATIVE_CSIU_TERMINALS: Record<string, string> = {
 
 const terminalSetup = {
   type: 'local-jsx',
+  immediate: true,
   name: 'terminal-setup',
   description:
     env.terminal === 'Apple_Terminal'

@@ -3,6 +3,7 @@ import { isConsumerSubscriber } from '../../utils/auth.js'
 
 const privacySettings = {
   type: 'local-jsx',
+  immediate: true,
   name: 'privacy-settings',
   description: 'View and update your privacy settings',
   isEnabled: () => {

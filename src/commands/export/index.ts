@@ -2,6 +2,7 @@ import type { Command } from '../../commands.js'
 
 const exportCommand = {
   type: 'local-jsx',
+  immediate: true,
   name: 'export',
   description: 'Export the current conversation to a file or clipboard',
   argumentHint: '[filename]',

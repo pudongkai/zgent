@@ -3,6 +3,7 @@ import type { Command } from '../../commands.js'
 const config = {
   aliases: ['settings'],
   type: 'local-jsx',
+  immediate: true,
   name: 'config',
   description: 'Open config panel',
   load: () => import('./config.js'),

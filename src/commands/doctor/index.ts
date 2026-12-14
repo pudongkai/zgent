@@ -6,6 +6,7 @@ const doctor: Command = {
   description: 'Diagnose and verify your zgent installation and settings',
   isEnabled: () => !isEnvTruthy(process.env.DISABLE_DOCTOR_COMMAND),
   type: 'local-jsx',
+  immediate: true,
   load: () => import('./doctor.js'),
 }
 

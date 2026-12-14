@@ -2,6 +2,7 @@ import type { Command } from '../../commands.js'
 
 const tasks = {
   type: 'local-jsx',
+  immediate: true,
   name: 'tasks',
   aliases: ['bashes'],
   description: 'List and manage background tasks',

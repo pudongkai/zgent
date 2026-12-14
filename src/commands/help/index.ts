@@ -2,6 +2,7 @@ import type { Command } from '../../commands.js'
 
 const help = {
   type: 'local-jsx',
+  immediate: true,
   name: 'help',
   description: 'Show help and available commands',
   load: () => import('./help.js'),
