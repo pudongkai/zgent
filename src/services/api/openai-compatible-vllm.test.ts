@@ -142,10 +142,16 @@ describe('vLLM server probing', () => {
 })
 
 describe('capMaxTokens', () => {
-  test('leaves max_tokens alone when the remaining room is too small', () => {
+  test('caps to the floor when the input leaves too little room', () => {
     const body = { max_tokens: 8000 }
     capMaxTokens(body, { messages: [{ role: 'user', content: 'x'.repeat(4 * 31000) }] }, 32768)
-    expect(body.max_tokens).toBe(8000)
+    expect(body.max_tokens).toBe(1024)
+  })
+
+  test('leaves a small max_tokens untouched', () => {
+    const body = { max_tokens: 500 }
+    capMaxTokens(body, { messages: [{ role: 'user', content: 'x'.repeat(4 * 31000) }] }, 32768)
+    expect(body.max_tokens).toBe(500)
   })
 })
 
@@ -164,6 +170,20 @@ describe('max_tokens overflow errors', () => {
     expect(rewriteContextOverflow(msg)).toStartWith(
       'input length and `max_tokens` exceed context limit: 4000 + 1000 > 4096',
     )
+  })
+
+  test('vLLM max_tokens over max_model_len → retryable max_tokens overflow', () => {
+    const msg =
+      'max_tokens=32000 cannot be greater than max_model_len=8192. Please request fewer output tokens.'
+    expect(rewriteContextOverflow(msg)).toStartWith(
+      'input length and `max_tokens` exceed context limit: 0 + 32000 > 8192',
+    )
+  })
+
+  test('vLLM "contains at least" wording → prompt-too-long with counts', () => {
+    const msg =
+      "This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens."
+    expect(rewriteContextOverflow(msg)).toStartWith('prompt is too long: 8193 tokens > 8192 maximum')
   })
 
   test('input alone over the limit stays prompt-too-long', () => {

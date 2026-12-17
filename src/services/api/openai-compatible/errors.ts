@@ -13,14 +13,14 @@ const ERROR_TYPE_BY_STATUS: Record<number, string> = {
 const FORWARDED_HEADERS = ['retry-after', 'retry-after-ms', 'x-should-retry']
 
 const CONTEXT_OVERFLOW_PATTERN =
-  /context length|context window|maximum context|too many tokens|prompt is too long|input is too long|exceeds the (?:model's )?(?:maximum )?context/i
+  /context length|context window|maximum context|max_model_len|too many tokens|prompt is too long|input is too long|exceeds the (?:model's )?(?:maximum )?context/i
 
 /** Each extractor returns [actualTokens, limitTokens] for a known server wording. */
 const TOKEN_COUNT_EXTRACTORS: Array<(m: string) => [string, string] | null> = [
   // OpenAI / vLLM: "maximum context length is 8192 tokens. However, you requested 9000 tokens"
   m => {
     const r = m.match(
-      /maximum context length is (\d+) tokens[\s\S]*?(?:requested|has|resulted in)\s+(\d+)/i,
+      /maximum context length is (\d+) tokens[\s\S]*?(?:requested|has|resulted in|contains(?: at least)?)\s+(\d+)/i,
     )
     return r ? [r[2]!, r[1]!] : null
   },
@@ -55,6 +55,14 @@ const OUTPUT_OVERFLOW_EXTRACTORS: Array<(m: string) => OutputOverflowCounts | nu
       /max_tokens'?[^:]*is too large:\s*(\d+)[\s\S]*?maximum context length is (\d+) tokens[\s\S]*?has (\d+) input tokens/i,
     )
     return r ? { output: Number(r[1]), limit: Number(r[2]), input: Number(r[3]) } : null
+  },
+  // vLLM when max_tokens alone exceeds the window: "max_tokens=32000 cannot be
+  // greater than max_model_len=8192". The input size is not reported; 0 lets
+  // withRetry retry just under the window, and vLLM trims max_tokens further
+  // itself when the input needs the room.
+  m => {
+    const r = m.match(/max_tokens=(\d+) cannot be greater than max_model_len=(\d+)/i)
+    return r ? { output: Number(r[1]), limit: Number(r[2]), input: 0 } : null
   },
 ]
 

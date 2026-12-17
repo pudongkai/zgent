@@ -899,6 +899,21 @@ export function getAssistantMessageFromError(
     })
   }
 
+  // OpenAI-compatible servers (and the adapter's own model check) name the
+  // served models in the 404 body, which beats the generic hint below.
+  if (
+    error instanceof APIError &&
+    error.status === 404 &&
+    getAPIProvider() === 'openaiCompatible'
+  ) {
+    const upstream = (error.error as { error?: { message?: unknown } } | undefined)
+      ?.error?.message
+    return createAssistantAPIErrorMessage({
+      content: `${API_ERROR_MESSAGE_PREFIX} (${model}): ${typeof upstream === 'string' ? upstream : error.message}`,
+      error: 'invalid_request',
+    })
+  }
+
   // 404 Not Found — usually means the selected model doesn't exist or isn't
   // available. Guide the user to /model so they can pick a valid one.
   // For 3P users, suggest a specific fallback model they can try.

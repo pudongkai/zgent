@@ -21,7 +21,11 @@ const CHARS_PER_TOKEN = 4
 const ATTACHMENT_TOKENS = 1600
 /** Headroom for the error of the local input estimate when capping max_tokens. */
 const CONTEXT_SAFETY_MARGIN = 1024
-/** Below this the cap is skipped; the server's overflow error drives the retry. */
+/**
+ * Floor for the cap. When even this does not fit, the input itself is too
+ * long and the server's prompt-too-long error should surface, not a
+ * max_tokens one.
+ */
 const MIN_CAPPED_MAX_TOKENS = 1024
 
 function readAnthropicBody(init?: RequestInit): Record<string, unknown> {
@@ -110,9 +114,8 @@ export function capMaxTokens(
   if (typeof maxTokens !== 'number') return
   const available =
     contextLength - estimateInputTokens(anthropicBody) - CONTEXT_SAFETY_MARGIN
-  if (available >= MIN_CAPPED_MAX_TOKENS && maxTokens > available) {
-    openAIBody.max_tokens = available
-  }
+  const cap = Math.max(available, MIN_CAPPED_MAX_TOKENS)
+  if (maxTokens > cap) openAIBody.max_tokens = cap
 }
 
 export function createOpenAICompatibleFetch(params: {
