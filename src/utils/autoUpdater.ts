@@ -79,11 +79,11 @@ export async function assertMinVersion(): Promise<void> {
 
     if (
       versionConfig.minVersion &&
-      lt(MACRO.CLAUDE_CODE_VERSION, versionConfig.minVersion)
+      lt(MACRO.ZGENT_VERSION, versionConfig.minVersion)
     ) {
       // biome-ignore lint/suspicious/noConsole:: intentional console output
       console.error(`
-It looks like your version of zgent (based on Claude Code ${MACRO.CLAUDE_CODE_VERSION}) needs an update.
+It looks like your version of zgent (based on Claude Code ${MACRO.ZGENT_VERSION}) needs an update.
 A newer version (${versionConfig.minVersion} or higher) is required to continue.
 
 To update, please run:

@@ -88,7 +88,7 @@ function shouldRetry529(querySource: QuerySource | undefined): boolean {
   )
 }
 
-// CLAUDE_CODE_UNATTENDED_RETRY: retries 429/529 indefinitely with higher
+// ZGENT_UNATTENDED_RETRY: retries 429/529 indefinitely with higher
 // backoff and periodic keep-alive yields so the host environment does not
 // mark the session idle mid-wait. Headless (print/SDK) sessions enable it by
 // default since no user is watching to interrupt; interactive sessions require
@@ -100,7 +100,7 @@ const PERSISTENT_RESET_CAP_MS = 6 * 60 * 60 * 1000
 const HEARTBEAT_INTERVAL_MS = 30_000
 
 function isPersistentRetryEnabled(querySource?: QuerySource): boolean {
-  const envValue = process.env.CLAUDE_CODE_UNATTENDED_RETRY
+  const envValue = process.env.ZGENT_UNATTENDED_RETRY
   if (envValue !== undefined) {
     return isEnvTruthy(envValue)
   }
@@ -638,7 +638,7 @@ function isOAuthTokenRevokedError(error: unknown): boolean {
 }
 
 function isBedrockAuthError(error: unknown): boolean {
-  if (isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK)) {
+  if (isEnvTruthy(process.env.ZGENT_USE_BEDROCK)) {
     // AWS libs reject without an API call if .aws holds a past Expiration value
     // otherwise, API calls that receive expired tokens give generic 403
     // "The security token included in the request is invalid"
@@ -677,7 +677,7 @@ function isGoogleAuthLibraryCredentialError(error: unknown): boolean {
 }
 
 function isVertexAuthError(error: unknown): boolean {
-  if (isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX)) {
+  if (isEnvTruthy(process.env.ZGENT_USE_VERTEX)) {
     // SDK-level: google-auth-library fails in prepareOptions() before the HTTP call
     if (isGoogleAuthLibraryCredentialError(error)) {
       return true
@@ -722,7 +722,7 @@ function shouldRetry(
   // credentials. Bypass x-should-retry:false — the server assumes we'd retry
   // the same bad key, but our key is fine.
   if (
-    isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) &&
+    isEnvTruthy(process.env.ZGENT_REMOTE) &&
     (error.status === 401 || error.status === 403)
   ) {
     return true
@@ -799,8 +799,8 @@ function shouldRetry(
 }
 
 export function getDefaultMaxRetries(): number {
-  if (process.env.CLAUDE_CODE_MAX_RETRIES) {
-    return parseInt(process.env.CLAUDE_CODE_MAX_RETRIES, 10)
+  if (process.env.ZGENT_MAX_RETRIES) {
+    return parseInt(process.env.ZGENT_MAX_RETRIES, 10)
   }
   return DEFAULT_MAX_RETRIES
 }

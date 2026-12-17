@@ -9,7 +9,7 @@
 
 ```
 # OpenAI 协议（DeepSeek）
-CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1
+ZGENT_USE_OPENAI_COMPATIBLE=1
 OPENAI_API_KEY=...
 OPENAI_BASE_URL=https://api.deepseek.com/v1
 OPENAI_DEFAULT_MODEL=deepseek-v4-flash
@@ -39,7 +39,7 @@ DEEPSEEK_PID=$!
 
 # ── Anthropic 协议：GLM-5.1（覆盖 .env 中的 OpenAI 配置）─────────────────────
 docker compose run --rm \
-  -e CLAUDE_CODE_USE_OPENAI_COMPATIBLE= \
+  -e ZGENT_USE_OPENAI_COMPATIBLE= \
   -e OPENAI_API_KEY= \
   -e OPENAI_BASE_URL= \
   -e OPENAI_DEFAULT_MODEL= \

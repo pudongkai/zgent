@@ -100,7 +100,7 @@ Use OpenAI's Codex models for code generation. Requires a Codex subscription.
 | GPT-5.4 Mini | `gpt-5.4-mini` |
 
 ```bash
-export CLAUDE_CODE_USE_OPENAI=1
+export ZGENT_USE_OPENAI=1
 zgent
 ```
 
@@ -118,7 +118,7 @@ Any provider that exposes an OpenAI-compatible `/v1/chat/completions` endpoint.
 > **DeepSeek alias note**: `deepseek-chat` → `deepseek-v4-flash`, `deepseek-reasoner` → `deepseek-v4-flash` (thinking mode). Old names still accepted by the API.
 
 ```bash
-export CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1
+export ZGENT_USE_OPENAI_COMPATIBLE=1
 export OPENAI_API_KEY="your-api-key"
 export OPENAI_BASE_URL="https://api.deepseek.com/v1"
 export OPENAI_DEFAULT_MODEL="deepseek-v4-flash"
@@ -137,7 +137,7 @@ zgent
 Route requests through your AWS account via Amazon Bedrock.
 
 ```bash
-export CLAUDE_CODE_USE_BEDROCK=1
+export ZGENT_USE_BEDROCK=1
 export AWS_REGION="us-east-1"   # or AWS_DEFAULT_REGION
 zgent
 ```
@@ -146,18 +146,18 @@ Uses your standard AWS credentials (environment variables, `~/.aws/config`, or I
 
 | Variable | Purpose |
 |---|---|
-| `CLAUDE_CODE_USE_BEDROCK` | Enable Bedrock provider |
+| `ZGENT_USE_BEDROCK` | Enable Bedrock provider |
 | `AWS_REGION` / `AWS_DEFAULT_REGION` | AWS region (default: `us-east-1`) |
 | `ANTHROPIC_BEDROCK_BASE_URL` | Custom Bedrock endpoint |
 | `AWS_BEARER_TOKEN_BEDROCK` | Bearer token auth |
-| `CLAUDE_CODE_SKIP_BEDROCK_AUTH` | Skip auth (testing) |
+| `ZGENT_SKIP_BEDROCK_AUTH` | Skip auth (testing) |
 
 ### Google Cloud Vertex AI
 
 Route requests through your GCP project via Vertex AI.
 
 ```bash
-export CLAUDE_CODE_USE_VERTEX=1
+export ZGENT_USE_VERTEX=1
 zgent
 ```
 
@@ -168,7 +168,7 @@ Uses Google Cloud Application Default Credentials (`gcloud auth application-defa
 Use Anthropic Foundry for dedicated deployments.
 
 ```bash
-export CLAUDE_CODE_USE_FOUNDRY=1
+export ZGENT_USE_FOUNDRY=1
 export ANTHROPIC_FOUNDRY_API_KEY="..."
 zgent
 ```
@@ -180,11 +180,11 @@ Supports custom deployment IDs as model names.
 | Provider | Env Variable | Auth Method |
 |---|---|---|
 | Anthropic (default) | -- | `ANTHROPIC_API_KEY` or OAuth |
-| OpenAI Codex | `CLAUDE_CODE_USE_OPENAI=1` | OAuth via OpenAI |
-| OpenAI-Compatible | `CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1` | `OPENAI_API_KEY` + `OPENAI_BASE_URL` |
-| AWS Bedrock | `CLAUDE_CODE_USE_BEDROCK=1` | AWS credentials |
-| Google Vertex AI | `CLAUDE_CODE_USE_VERTEX=1` | `gcloud` ADC |
-| Anthropic Foundry | `CLAUDE_CODE_USE_FOUNDRY=1` | `ANTHROPIC_FOUNDRY_API_KEY` |
+| OpenAI Codex | `ZGENT_USE_OPENAI=1` | OAuth via OpenAI |
+| OpenAI-Compatible | `ZGENT_USE_OPENAI_COMPATIBLE=1` | `OPENAI_API_KEY` + `OPENAI_BASE_URL` |
+| AWS Bedrock | `ZGENT_USE_BEDROCK=1` | AWS credentials |
+| Google Vertex AI | `ZGENT_USE_VERTEX=1` | `gcloud` ADC |
+| Anthropic Foundry | `ZGENT_USE_FOUNDRY=1` | `ANTHROPIC_FOUNDRY_API_KEY` |
 
 ### Switching Providers with cc-switch
 
@@ -194,7 +194,7 @@ To use cc-switch with the OpenAI-Compatible provider, create a profile with the 
 
 | Variable | Value |
 |---|---|
-| `CLAUDE_CODE_USE_OPENAI_COMPATIBLE` | `1` |
+| `ZGENT_USE_OPENAI_COMPATIBLE` | `1` |
 | `OPENAI_API_KEY` | Your API key (or use `DEEPSEEK_API_KEY` / `GLM_API_KEY`) |
 | `OPENAI_BASE_URL` | Provider endpoint (e.g. `https://api.deepseek.com/v1`) |
 
@@ -203,7 +203,7 @@ Equivalent `~/.claude/settings.json` fragment (for manual setup or other switche
 ```json
 {
   "env": {
-    "CLAUDE_CODE_USE_OPENAI_COMPATIBLE": "1",
+    "ZGENT_USE_OPENAI_COMPATIBLE": "1",
     "OPENAI_API_KEY": "sk-xxx",
     "OPENAI_BASE_URL": "https://api.deepseek.com/v1"
   }
@@ -293,13 +293,13 @@ bun run dev
 | `ANTHROPIC_DEFAULT_OPUS_MODEL` | Model ID for Opus slot |
 | `ANTHROPIC_DEFAULT_SONNET_MODEL` | Model ID for Sonnet slot (main model) |
 | `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Model ID for Haiku slot (fast/internal calls). If unset and `ANTHROPIC_BASE_URL` points to a third-party provider, falls back to `ANTHROPIC_DEFAULT_SONNET_MODEL` automatically |
-| `CLAUDE_CODE_OAUTH_TOKEN` | OAuth token via env |
+| `ZGENT_OAUTH_TOKEN` | OAuth token via env |
 
 #### OpenAI-Compatible Protocol
 
 | Variable | Purpose |
 |---|---|
-| `CLAUDE_CODE_USE_OPENAI_COMPATIBLE` | Set to `1` to enable |
+| `ZGENT_USE_OPENAI_COMPATIBLE` | Set to `1` to enable |
 | `OPENAI_API_KEY` | API key |
 | `OPENAI_BASE_URL` | Provider endpoint (e.g. `https://api.deepseek.com/v1`) |
 | `OPENAI_DEFAULT_MODEL` | Main model ID (e.g. `deepseek-v4-flash`) |

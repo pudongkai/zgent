@@ -152,7 +152,7 @@ docker compose --env-file .env.secret run --rm zgent
 **DeepSeek** (official API, `api.deepseek.com`):
 
 ```bash
-CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1
+ZGENT_USE_OPENAI_COMPATIBLE=1
 OPENAI_API_KEY=sk-xxx
 OPENAI_BASE_URL=https://api.deepseek.com/v1
 OPENAI_DEFAULT_MODEL=deepseek-v4-flash        # fast model; also used by WebFetch
@@ -167,7 +167,7 @@ OPENAI_DEFAULT_REASONING_MODEL=deepseek-v4-pro
 **GLM** (BigModel / private deployment):
 
 ```bash
-CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1
+ZGENT_USE_OPENAI_COMPATIBLE=1
 OPENAI_API_KEY=your-glm-key
 OPENAI_BASE_URL=https://open.bigmodel.cn/api/paas/v4  # or private endpoint
 OPENAI_DEFAULT_MODEL=glm-4.5
@@ -221,7 +221,7 @@ are never stored in Helm release history.
 ```bash
 # GLM private deployment
 kubectl create secret generic zgent-llm \
-  --from-literal=CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1 \
+  --from-literal=ZGENT_USE_OPENAI_COMPATIBLE=1 \
   --from-literal=OPENAI_API_KEY=your-glm-key \
   --from-literal=OPENAI_BASE_URL=http://glm.internal/v1 \
   --from-literal=OPENAI_DEFAULT_MODEL=glm-4.5 \
@@ -232,7 +232,7 @@ kubectl create secret generic zgent-llm \
 ```bash
 # DeepSeek private deployment
 kubectl create secret generic zgent-llm \
-  --from-literal=CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1 \
+  --from-literal=ZGENT_USE_OPENAI_COMPATIBLE=1 \
   --from-literal=OPENAI_API_KEY=your-deepseek-key \
   --from-literal=OPENAI_BASE_URL=http://deepseek.internal/v1 \
   --from-literal=OPENAI_DEFAULT_MODEL=deepseek-v4-flash \
@@ -315,9 +315,9 @@ helm uninstall zgent
 |---|---|---|
 | Anthropic (official) | `ANTHROPIC_API_KEY` | `ANTHROPIC_DEFAULT_SONNET_MODEL` / `_OPUS_MODEL` / `_HAIKU_MODEL` |
 | Anthropic-compatible (third-party, e.g. DashScope) | `ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_DEFAULT_SONNET_MODEL` | `ANTHROPIC_DEFAULT_HAIKU_MODEL` (falls back to Sonnet slot if unset) |
-| OpenAI-Compatible (DeepSeek / GLM …) | `CLAUDE_CODE_USE_OPENAI_COMPATIBLE=1` + `OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_DEFAULT_MODEL` | `OPENAI_DEFAULT_FAST_MODEL` (falls back to `OPENAI_DEFAULT_MODEL` if unset) |
-| AWS Bedrock | `CLAUDE_CODE_USE_BEDROCK=1` + AWS credentials | — |
-| Google Vertex AI | `CLAUDE_CODE_USE_VERTEX=1` + GCP ADC | — |
+| OpenAI-Compatible (DeepSeek / GLM …) | `ZGENT_USE_OPENAI_COMPATIBLE=1` + `OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_DEFAULT_MODEL` | `OPENAI_DEFAULT_FAST_MODEL` (falls back to `OPENAI_DEFAULT_MODEL` if unset) |
+| AWS Bedrock | `ZGENT_USE_BEDROCK=1` + AWS credentials | — |
+| Google Vertex AI | `ZGENT_USE_VERTEX=1` + GCP ADC | — |
 
 ### Model Slot Fallback Rules
 
@@ -340,7 +340,7 @@ Write provider config into `~/.zgent/settings.json` (or the volume at `/config/s
 ```json
 {
   "env": {
-    "CLAUDE_CODE_USE_OPENAI_COMPATIBLE": "1",
+    "ZGENT_USE_OPENAI_COMPATIBLE": "1",
     "OPENAI_API_KEY": "sk-xxx",
     "OPENAI_BASE_URL": "https://api.deepseek.com/v1"
   }

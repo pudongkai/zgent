@@ -6,5 +6,5 @@
  */
 
 export function getClaudeCodeUserAgent(): string {
-  return `claude-code/${MACRO.CLAUDE_CODE_VERSION}`
+  return `claude-code/${MACRO.ZGENT_VERSION}`
 }

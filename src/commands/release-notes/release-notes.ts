@@ -38,7 +38,7 @@ export async function call(): Promise<LocalCommandResult> {
   }
 
   const recentNotes = getRecentReleaseNoteGroups(
-    MACRO.CLAUDE_CODE_VERSION,
+    MACRO.ZGENT_VERSION,
     getGlobalConfig().lastReleaseNotesSeen,
     changelog,
     3,

@@ -13,7 +13,7 @@ export const MODEL_CONTEXT_WINDOW_DEFAULT = 200_000
 
 // Canonical names of the Claude models this build knows how to size. Anything
 // else (third-party gateways, custom IDs, future Claude versions) has no
-// reliable window, so CLAUDE_CODE_MAX_CONTEXT_TOKENS is allowed to supply it.
+// reliable window, so ZGENT_MAX_CONTEXT_TOKENS is allowed to supply it.
 const KNOWN_MODEL_CANONICAL_NAMES = new Set([
   'claude-opus-4-6',
   'claude-opus-4-5',
@@ -47,7 +47,7 @@ export function isUnknownModel(model: string): boolean {
 }
 
 function getMaxContextTokensOverride(): number | undefined {
-  const raw = process.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS
+  const raw = process.env.ZGENT_MAX_CONTEXT_TOKENS
   if (!raw) {
     return undefined
   }
@@ -76,7 +76,7 @@ export const ESCALATED_MAX_TOKENS = 64_000
  * Used by C4E admins to disable 1M context for HIPAA compliance.
  */
 export function is1mContextDisabled(): boolean {
-  return isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_1M_CONTEXT)
+  return isEnvTruthy(process.env.ZGENT_DISABLE_1M_CONTEXT)
 }
 
 export function has1mContext(model: string): boolean {
@@ -165,14 +165,14 @@ export function getUnknownModelContextWindowNotice(
     return null
   }
   if (
-    isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT)
+    isEnvTruthy(process.env.ZGENT_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT)
   ) {
     return null
   }
   const window = getContextWindowForModel(model)
   const formattedWindow = window.toLocaleString('en-US')
   const suggestions = [
-    'set CLAUDE_CODE_MAX_CONTEXT_TOKENS to its real window',
+    'set ZGENT_MAX_CONTEXT_TOKENS to its real window',
   ]
   if (!is1mContextDisabled()) {
     suggestions.push('append [1m] to the model name for 1M context')

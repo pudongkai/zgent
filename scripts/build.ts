@@ -174,19 +174,19 @@ const externals = [
 
 const defines = {
   'process.env.USER_TYPE': JSON.stringify('external'),
-  'process.env.CLAUDE_CODE_FORCE_FULL_LOGO': JSON.stringify('true'),
+  'process.env.ZGENT_FORCE_FULL_LOGO': JSON.stringify('true'),
   ...(dev
     ? { 'process.env.NODE_ENV': JSON.stringify('development') }
     : {}),
   ...(dev
     ? {
-        'process.env.CLAUDE_CODE_EXPERIMENTAL_BUILD': JSON.stringify('true'),
+        'process.env.ZGENT_EXPERIMENTAL_BUILD': JSON.stringify('true'),
       }
     : {}),
-  'process.env.CLAUDE_CODE_VERIFY_PLAN': JSON.stringify('false'),
+  'process.env.ZGENT_VERIFY_PLAN': JSON.stringify('false'),
   'process.env.CCR_FORCE_BUNDLE': JSON.stringify('true'),
   'MACRO.VERSION': JSON.stringify(version),
-  'MACRO.CLAUDE_CODE_VERSION': JSON.stringify(pkg.claudeCodeVersion),
+  'MACRO.ZGENT_VERSION': JSON.stringify(pkg.claudeCodeVersion),
   'MACRO.BUILD_TIME': JSON.stringify(buildTime),
   'MACRO.PACKAGE_URL': JSON.stringify(pkg.name),
   'MACRO.NATIVE_PACKAGE_URL': 'undefined',

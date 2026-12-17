@@ -62,7 +62,7 @@ export async function isBridgeEnabledBlocking(): Promise<boolean> {
  * The GrowthBook gate targets on organizationUUID, which comes from
  * config.oauthAccount — populated by /api/oauth/profile during login.
  * That endpoint requires the user:profile scope. Tokens without it
- * (setup-token, CLAUDE_CODE_OAUTH_TOKEN env var, or pre-scope-expansion
+ * (setup-token, ZGENT_OAUTH_TOKEN env var, or pre-scope-expansion
  * logins) leave oauthAccount unpopulated, so the gate falls back to
  * false and users see a dead-end "not enabled" message with no hint
  * that re-login would fix it. See CC-1165 / gh-33105.
@@ -73,7 +73,7 @@ export async function getBridgeDisabledReason(): Promise<string | null> {
       return 'Remote Control requires a claude.ai subscription. Run `zgent auth login` to sign in with your claude.ai account.'
     }
     if (!hasProfileScope()) {
-      return 'Remote Control requires a full-scope login token. Long-lived tokens (from `zgent setup-token` or CLAUDE_CODE_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `zgent auth login` to use Remote Control.'
+      return 'Remote Control requires a full-scope login token. Long-lived tokens (from `zgent setup-token` or ZGENT_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `zgent auth login` to use Remote Control.'
     }
     if (!getOauthAccountInfo()?.organizationUuid) {
       return 'Unable to determine your organization for Remote Control eligibility. Run `zgent auth login` to refresh your account information.'
@@ -165,8 +165,8 @@ export function checkBridgeMinVersion(): string | null {
     const config = getDynamicConfig_CACHED_MAY_BE_STALE<{
       minVersion: string
     }>('tengu_bridge_min_version', { minVersion: '0.0.0' })
-    if (config.minVersion && lt(MACRO.CLAUDE_CODE_VERSION, config.minVersion)) {
-      return `Your version of zgent (based on Claude Code ${MACRO.CLAUDE_CODE_VERSION}) is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`zgent update\` to update.`
+    if (config.minVersion && lt(MACRO.ZGENT_VERSION, config.minVersion)) {
+      return `Your version of zgent (based on Claude Code ${MACRO.ZGENT_VERSION}) is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`zgent update\` to update.`
     }
   }
   return null
@@ -196,7 +196,7 @@ export function getCcrAutoConnectDefault(): boolean {
  */
 export function isCcrMirrorEnabled(): boolean {
   return feature('CCR_MIRROR')
-    ? isEnvTruthy(process.env.CLAUDE_CODE_CCR_MIRROR) ||
+    ? isEnvTruthy(process.env.ZGENT_CCR_MIRROR) ||
         getFeatureValue_CACHED_MAY_BE_STALE('tengu_ccr_mirror', false)
     : false
 }

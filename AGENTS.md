@@ -215,8 +215,8 @@ consistency with established project conventions beats introducing a second styl
   locally.
 - `package.json` `version` is zgent's own version (`MACRO.VERSION`).
   `claudeCodeVersion` is the upstream Claude Code release the source tracks
-  (`MACRO.CLAUDE_CODE_VERSION`).
-- **MUST** use `MACRO.CLAUDE_CODE_VERSION` wherever the version is read as a
+  (`MACRO.ZGENT_VERSION`).
+- **MUST** use `MACRO.ZGENT_VERSION` wherever the version is read as a
   Claude Code version: request headers and user agents, attribution
   fingerprints, MCP client info, SDK init messages, GrowthBook attributes and
   min-version configs, IDE extension checks, Anthropic analytics, and the
