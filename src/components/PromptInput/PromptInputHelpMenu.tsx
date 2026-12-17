@@ -20,7 +20,7 @@ type Props = {
   paddingX?: number;
 };
 export function PromptInputHelpMenu(props) {
-  const $ = _c(99);
+  const $ = _c(103);
   const {
     dimColor,
     fixedWidth,
@@ -67,6 +67,7 @@ export function PromptInputHelpMenu(props) {
     t7 = $[7];
   }
   const stashShortcut = t7;
+  const sendNowShortcut = formatShortcut(useShortcutDisplay("chat:sendNow", "Chat", "ctrl+x ctrl+s"));
   const t8 = useShortcutDisplay("chat:cycleMode", "Chat", "shift+tab");
   let t9;
   if ($[8] !== t8) {
@@ -318,6 +319,15 @@ export function PromptInputHelpMenu(props) {
   } else {
     t42 = $[81];
   }
+  let tSendNow;
+  if ($[99] !== dimColor || $[100] !== sendNowShortcut) {
+    tSendNow = <Box><Text dimColor={dimColor}>{sendNowShortcut} to send queued messages now</Text></Box>;
+    $[99] = dimColor;
+    $[100] = sendNowShortcut;
+    $[101] = tSendNow;
+  } else {
+    tSendNow = $[101];
+  }
   let t43;
   if ($[82] !== dimColor) {
     t43 = isKeybindingCustomizationEnabled() && <Box><Text dimColor={dimColor}>/keybindings to customize</Text></Box>;
@@ -327,8 +337,9 @@ export function PromptInputHelpMenu(props) {
     t43 = $[83];
   }
   let t44;
-  if ($[84] !== t36 || $[85] !== t37 || $[86] !== t38 || $[87] !== t39 || $[88] !== t40 || $[89] !== t41 || $[90] !== t42 || $[91] !== t43) {
-    t44 = <Box flexDirection="column">{t36}{t37}{t38}{t39}{t40}{t41}{t42}{t43}</Box>;
+  if ($[84] !== t36 || $[85] !== t37 || $[86] !== t38 || $[87] !== t39 || $[88] !== t40 || $[89] !== t41 || $[90] !== t42 || $[91] !== t43 || $[102] !== tSendNow) {
+    t44 = <Box flexDirection="column">{t36}{t37}{t38}{t39}{t40}{t41}{tSendNow}{t42}{t43}</Box>;
+    $[102] = tSendNow;
     $[84] = t36;
     $[85] = t37;
     $[86] = t38;
