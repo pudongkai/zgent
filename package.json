@@ -1,6 +1,6 @@
 {
   "name": "zgent",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "claudeCodeVersion": "2.1.87",
   "private": true,
   "description": "Reconstructed Bun CLI workspace for the Claude Code source snapshot.",
