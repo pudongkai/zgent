@@ -96,7 +96,7 @@ function extractMessage(rawText: string): string {
 }
 
 /**
- * Rewrites context-overflow errors into the Anthropic wording so Claude
+ * Rewrites context-overflow errors into the Anthropic wording so Zgent
  * Code's overflow handling recognises them: max_tokens overflows retry with
  * a smaller budget, prompt-too-long ones trigger reactive compact.
  */

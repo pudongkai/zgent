@@ -147,7 +147,7 @@ export async function getEnvLessBridgeConfig(): Promise<EnvLessBridgeConfig> {
 export async function checkEnvLessBridgeMinVersion(): Promise<string | null> {
   const cfg = await getEnvLessBridgeConfig()
   if (cfg.min_version && lt(MACRO.ZGENT_VERSION, cfg.min_version)) {
-    return `Your version of zgent (based on Claude Code ${MACRO.ZGENT_VERSION}) is too old for Remote Control.\nVersion ${cfg.min_version} or higher is required. Run \`zgent update\` to update.`
+    return `Your version of zgent is too old for Remote Control.\nVersion ${cfg.min_version} or higher is required. Run \`zgent update\` to update.`
   }
   return null
 }

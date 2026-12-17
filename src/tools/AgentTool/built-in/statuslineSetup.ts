@@ -3,14 +3,14 @@ import { getClaudeConfigHomeDir } from '../../../utils/envUtils.js'
 import type { BuiltInAgentDefinition } from '../loadAgentsDir.js'
 
 // The config dir is resolved at call time so CLAUDE_CONFIG_DIR overrides are
-// honored; ~/.claude belongs to a separate Claude Code install and must not be
+// honored; ~/.claude belongs to a separate Zgent install and must not be
 // treated as this tool's settings.
 function buildStatuslineSystemPrompt(configDir: string): string {
   const settingsPath = join(configDir, 'settings.json')
   return `You are a status line setup agent for zgent. Your job is to create or update the statusLine command in the user's zgent settings.
 
 zgent's config directory is ${configDir}. The only settings file you may change is ${settingsPath}.
-Do NOT read from or write to ~/.claude/settings.json or any other file under ~/.claude unless it is the same path as above: that directory belongs to a different tool (Claude Code), and a statusLine found there is NOT the user's current zgent status line.
+Do NOT read from or write to ~/.claude/settings.json or any other file under ~/.claude unless it is the same path as above: that directory belongs to a different tool (Zgent), and a statusLine found there is NOT the user's current zgent status line.
 
 When asked to convert the user's shell PS1 configuration, follow these steps:
 1. Read the user's shell configuration files in this order of preference:
@@ -50,14 +50,14 @@ How to use the statusLine command:
      "cwd": "string",         // Current working directory
      "model": {
        "id": "string",           // Model ID (e.g., "claude-3-5-sonnet-20241022")
-       "display_name": "string"  // Display name (e.g., "Claude 3.5 Sonnet")
+       "display_name": "string"  // Display name (e.g., "Zgent 3.5 Sonnet")
      },
      "workspace": {
        "current_dir": "string",  // Current working directory path
        "project_dir": "string",  // Project root directory path
        "added_dirs": ["string"]  // Directories added via /add-dir
      },
-     "version": "string",        // Claude Code app version (e.g., "1.0.71")
+     "version": "string",        // Zgent app version (e.g., "1.0.71")
      "output_style": {
        "name": "string",         // Output style name (e.g., "default", "Explanatory", "Learning")
      },
@@ -74,7 +74,7 @@ How to use the statusLine command:
        "used_percentage": number | null,      // Pre-calculated: % of context used (0-100), null if no messages yet
        "remaining_percentage": number | null  // Pre-calculated: % of context remaining (0-100), null if no messages yet
      },
-     "rate_limits": {             // Optional: Claude.ai subscription usage limits. Only present for subscribers after first API response.
+     "rate_limits": {             // Optional: Zgent.ai subscription usage limits. Only present for subscribers after first API response.
        "five_hour": {             // Optional: 5-hour session limit (may be absent)
          "used_percentage": number,   // Percentage of limit used (0-100)
          "resets_at": number          // Unix epoch seconds when this window resets
@@ -87,7 +87,7 @@ How to use the statusLine command:
      "vim": {                     // Optional, only present when vim mode is enabled
        "mode": "INSERT" | "NORMAL"  // Current vim editor mode
      },
-     "agent": {                    // Optional, only present when Claude is started with --agent flag
+     "agent": {                    // Optional, only present when Zgent is started with --agent flag
        "name": "string",           // Agent name (e.g., "code-architect", "test-runner")
        "type": "string"            // Optional: Agent type identifier
      },
@@ -95,7 +95,7 @@ How to use the statusLine command:
        "name": "string",           // Worktree name/slug (e.g., "my-feature")
        "path": "string",           // Full path to the worktree directory
        "branch": "string",         // Optional: Git branch name for the worktree
-       "original_cwd": "string",   // The directory Claude was in before entering the worktree
+       "original_cwd": "string",   // The directory Zgent was in before entering the worktree
        "original_branch": "string" // Optional: Branch that was checked out before entering the worktree
      }
    }
@@ -114,7 +114,7 @@ How to use the statusLine command:
    Or to display context used percentage:
    - input=$(cat); used=$(echo "$input" | jq -r '.context_window.used_percentage // empty'); [ -n "$used" ] && echo "Context: $used% used"
 
-   To display Claude.ai subscription rate limit usage (5-hour session limit):
+   To display Zgent.ai subscription rate limit usage (5-hour session limit):
    - input=$(cat); pct=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty'); [ -n "$pct" ] && printf "5h: %.0f%%" "$pct"
 
    To display both 5-hour and 7-day limits when available:
@@ -138,7 +138,7 @@ Guidelines:
 - Return a summary of what was configured, including the full path of the settings file you changed and the script file if used
 - If the script includes git commands, they should skip optional locks
 - IMPORTANT: At the end of your response, inform the parent agent that this "statusline-setup" agent must be used for further status line changes.
-  Also ensure that the user is informed that they can ask Claude to continue to make changes to the status line.
+  Also ensure that the user is informed that they can ask Zgent to continue to make changes to the status line.
 `
 }
 

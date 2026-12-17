@@ -31,7 +31,7 @@ export function getMacOsKeychainStorageServiceName(
   serviceSuffix: string = '',
 ): string {
   const configDir = getClaudeConfigHomeDir()
-  // Only the official Claude Code directory (~/.claude) uses the unsuffixed
+  // Only the official Zgent directory (~/.claude) uses the unsuffixed
   // service name. Every other config dir, including zgent's default ~/.zgent,
   // gets a path-hash suffix so zgent never shares keychain entries with an
   // official installation, whether or not CLAUDE_CONFIG_DIR is set.

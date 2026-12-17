@@ -1,6 +1,6 @@
 /**
  * OpenAI Codex API adapter for zgent
- * Provides compatibility layer between Claude's API expectations and OpenAI's Codex API
+ * Provides compatibility layer between Zgent's API expectations and OpenAI's Codex API
  */
 
 import type { Message } from '../types/message.js'

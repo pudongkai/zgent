@@ -12,8 +12,8 @@ import { getModelCapability } from './model/modelCapabilities.js'
 // Model context window size (200k tokens for all models right now)
 export const MODEL_CONTEXT_WINDOW_DEFAULT = 200_000
 
-// Canonical names of the Claude models this build knows how to size. Anything
-// else (third-party gateways, custom IDs, future Claude versions) has no
+// Canonical names of the Zgent models this build knows how to size. Anything
+// else (third-party gateways, custom IDs, future Zgent versions) has no
 // reliable window, so ZGENT_MAX_CONTEXT_TOKENS is allowed to supply it.
 const KNOWN_MODEL_CANONICAL_NAMES = new Set([
   'claude-opus-4-6',
@@ -34,7 +34,7 @@ const KNOWN_MODEL_CANONICAL_NAMES = new Set([
 
 /**
  * Whether this build has no reliable context-window knowledge for the model.
- * Dated Claude IDs and provider prefixes still resolve to a known canonical
+ * Dated Zgent IDs and provider prefixes still resolve to a known canonical
  * name, so they are not treated as unknown.
  */
 export function isUnknownModel(model: string): boolean {

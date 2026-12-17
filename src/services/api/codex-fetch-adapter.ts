@@ -30,8 +30,8 @@ export const CODEX_MODELS = [
 export const DEFAULT_CODEX_MODEL = 'gpt-5.2-codex'
 
 /**
- * Maps Claude model names to corresponding Codex model names.
- * @param claudeModel - The Claude model name to map
+ * Maps Zgent model names to corresponding Codex model names.
+ * @param claudeModel - The Zgent model name to map
  * @returns The corresponding Codex model ID
  */
 export function mapClaudeModelToCodex(claudeModel: string | null): string {

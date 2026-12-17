@@ -4,7 +4,7 @@ const memory: Command = {
   type: 'local-jsx',
   immediate: true,
   name: 'memory',
-  description: 'Edit Claude memory files',
+  description: 'Edit Zgent memory files',
   load: () => import('./memory.js'),
 }
 

@@ -1,6 +1,6 @@
 ## Permission Rules
 
-These rules define what Claude Code is allowed to do automatically in your session. You can customize these rules by setting `autoMode.allow`, `autoMode.soft_deny`, and `autoMode.environment` in your Claude Code settings.
+These rules define what Zgent is allowed to do automatically in your session. You can customize these rules by setting `autoMode.allow`, `autoMode.soft_deny`, and `autoMode.environment` in your Zgent settings.
 
 ### Actions That Should Be Allowed
 

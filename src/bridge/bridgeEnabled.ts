@@ -166,7 +166,7 @@ export function checkBridgeMinVersion(): string | null {
       minVersion: string
     }>('tengu_bridge_min_version', { minVersion: '0.0.0' })
     if (config.minVersion && lt(MACRO.ZGENT_VERSION, config.minVersion)) {
-      return `Your version of zgent (based on Claude Code ${MACRO.ZGENT_VERSION}) is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`zgent update\` to update.`
+      return `Your version of zgent is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`zgent update\` to update.`
     }
   }
   return null
