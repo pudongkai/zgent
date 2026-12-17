@@ -35,6 +35,44 @@ const TOKEN_COUNT_EXTRACTORS: Array<(m: string) => [string, string] | null> = [
   },
 ]
 
+type OutputOverflowCounts = { input: number; output: number; limit: number }
+
+/** Wordings that report the input and the requested completion separately. */
+const OUTPUT_OVERFLOW_EXTRACTORS: Array<(m: string) => OutputOverflowCounts | null> = [
+  // OpenAI / older vLLM: "maximum context length is 4096 tokens. However, you
+  // requested 5000 tokens (4000 in the messages, 1000 in the completion)"
+  m => {
+    const r = m.match(
+      /maximum context length is (\d+) tokens[\s\S]*?\((\d+) in the messages, (\d+) in the completion\)/i,
+    )
+    return r ? { limit: Number(r[1]), input: Number(r[2]), output: Number(r[3]) } : null
+  },
+  // Newer vLLM: "'max_tokens' or 'max_completion_tokens' is too large: 32000.
+  // This model's maximum context length is 32768 tokens and your request has
+  // 8000 input tokens"
+  m => {
+    const r = m.match(
+      /max_tokens'?[^:]*is too large:\s*(\d+)[\s\S]*?maximum context length is (\d+) tokens[\s\S]*?has (\d+) input tokens/i,
+    )
+    return r ? { output: Number(r[1]), limit: Number(r[2]), input: Number(r[3]) } : null
+  },
+]
+
+/**
+ * Anthropic wording for "the prompt fits but max_tokens does not", which
+ * withRetry answers by retrying with a smaller max_tokens instead of
+ * compacting the conversation.
+ */
+function rewriteOutputOverflow(message: string): string | null {
+  for (const extract of OUTPUT_OVERFLOW_EXTRACTORS) {
+    const counts = extract(message)
+    if (counts && counts.input < counts.limit) {
+      return `input length and \`max_tokens\` exceed context limit: ${counts.input} + ${counts.output} > ${counts.limit} (${message})`
+    }
+  }
+  return null
+}
+
 export function errorTypeForStatus(status: number | undefined): string {
   if (status === undefined) return 'api_error'
   return ERROR_TYPE_BY_STATUS[status] ?? 'api_error'
@@ -59,11 +97,13 @@ function extractMessage(rawText: string): string {
 
 /**
  * Rewrites context-overflow errors into the Anthropic wording so Claude
- * Code's prompt-too-long handling (error message, reactive compact, token
- * gap parsing) recognises them.
+ * Code's overflow handling recognises them: max_tokens overflows retry with
+ * a smaller budget, prompt-too-long ones trigger reactive compact.
  */
 export function rewriteContextOverflow(message: string): string | null {
   if (!CONTEXT_OVERFLOW_PATTERN.test(message)) return null
+  const outputOverflow = rewriteOutputOverflow(message)
+  if (outputOverflow) return outputOverflow
   for (const extract of TOKEN_COUNT_EXTRACTORS) {
     const counts = extract(message)
     if (counts) {

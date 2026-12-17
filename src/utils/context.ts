@@ -1,5 +1,6 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { CONTEXT_1M_BETA_HEADER } from '../constants/betas.js'
+import { getServerContextLength } from '../services/api/openai-compatible/serverModels.js'
 import { getGlobalConfig } from './config.js'
 import { isEnvTruthy } from './envUtils.js'
 import {
@@ -138,12 +139,17 @@ export function getContextWindowForModel(
     }
   }
 
-  // Unknown models have no built-in window, so let the user supply it. Known
-  // models keep their resolved window even if the variable is set.
+  // Unknown models have no built-in window, so let the user supply it, then
+  // fall back to what the OpenAI-compatible server reported. Known models
+  // keep their resolved window even if either is set.
   if (isUnknownModel(model)) {
     const unknownModelOverride = getMaxContextTokensOverride()
     if (unknownModelOverride) {
       return unknownModelOverride
+    }
+    const serverContextLength = getServerContextLength(model)
+    if (serverContextLength) {
+      return serverContextLength
     }
   }
 
@@ -161,7 +167,7 @@ export function getUnknownModelContextWindowNotice(
   if (!isUnknownModel(model) || has1mContext(model)) {
     return null
   }
-  if (getMaxContextTokensOverride()) {
+  if (getMaxContextTokensOverride() || getServerContextLength(model)) {
     return null
   }
   if (

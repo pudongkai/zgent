@@ -4,6 +4,7 @@ import {
   generateToolUseId,
   mapFinishReason,
   mapUsage,
+  readReasoning,
 } from './shared.js'
 
 type ContentBlock = Record<string, unknown>
@@ -20,8 +21,8 @@ function parseToolArguments(raw: unknown): Record<string, unknown> {
 
 function messageToContent(message: Record<string, unknown>): ContentBlock[] {
   const content: ContentBlock[] = []
-  const reasoning = message.reasoning_content
-  if (typeof reasoning === 'string' && reasoning) {
+  const reasoning = readReasoning(message)
+  if (reasoning) {
     content.push({ type: 'thinking', thinking: reasoning, signature: '' })
   }
   if (typeof message.content === 'string' && message.content) {

@@ -62,3 +62,15 @@ export function generateMessageId(): string {
 export function generateToolUseId(): string {
   return `toolu_openai_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 }
+
+/**
+ * Reasoning text from a message or stream delta. DeepSeek and older vLLM use
+ * reasoning_content; newer vLLM and some gateways use reasoning.
+ */
+export function readReasoning(source: Record<string, unknown>): string {
+  for (const key of ['reasoning_content', 'reasoning']) {
+    const value = source[key]
+    if (typeof value === 'string' && value) return value
+  }
+  return ''
+}

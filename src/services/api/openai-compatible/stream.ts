@@ -6,6 +6,7 @@ import {
   generateToolUseId,
   mapFinishReason,
   mapUsage,
+  readReasoning,
 } from './shared.js'
 
 type ToolCallState = {
@@ -112,9 +113,8 @@ class AnthropicEventWriter {
     const choice = (chunk.choices as Array<Record<string, unknown>> | undefined)?.[0]
     if (!choice) return
     const delta = (choice.delta ?? {}) as Record<string, unknown>
-    if (typeof delta.reasoning_content === 'string' && delta.reasoning_content) {
-      this.thinkingDelta(delta.reasoning_content)
-    }
+    const reasoning = readReasoning(delta)
+    if (reasoning) this.thinkingDelta(reasoning)
     if (typeof delta.content === 'string' && delta.content) {
       this.textDelta(delta.content)
     }

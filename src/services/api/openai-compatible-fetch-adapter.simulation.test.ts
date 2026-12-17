@@ -259,6 +259,13 @@ describe('createOpenAICompatibleFetch – full round-trip', () => {
     globalThis.fetch = originalFetch
   })
 
+  // The adapter also probes GET /models, so pick the completion call by URL.
+  function sentCompletionBody(): Record<string, unknown> {
+    const calls = (globalThis.fetch as unknown as ReturnType<typeof mock>).mock.calls
+    const call = calls.find(c => String(c[0]).endsWith('/chat/completions'))!
+    return JSON.parse(call[1].body)
+  }
+
   function mockFetch(deepSeekChunks: Array<Record<string, unknown> | '[DONE]'>) {
     globalThis.fetch = mock(async () =>
       new Response(makeDeepSeekStream(deepSeekChunks), {
@@ -296,7 +303,7 @@ describe('createOpenAICompatibleFetch – full round-trip', () => {
     expect(text).toBe('你好')
 
     // Verify what was sent to DeepSeek
-    const sentBody = JSON.parse(await (globalThis.fetch as ReturnType<typeof mock>).mock.calls[0][1].body)
+    const sentBody = sentCompletionBody()
     expect(sentBody.model).toBe('deepseek-v4-flash')
     expect(sentBody.messages[0]).toEqual({ role: 'user', content: '你好' })
     expect(sentBody.stream).toBe(true)
@@ -329,7 +336,7 @@ describe('createOpenAICompatibleFetch – full round-trip', () => {
     expect(((toolBlock.data as Record<string, unknown>).content_block as Record<string, unknown>).name).toBe('get_weather')
 
     // Verify sent body has tools in OpenAI format
-    const sentBody = JSON.parse(await (globalThis.fetch as ReturnType<typeof mock>).mock.calls[0][1].body)
+    const sentBody = sentCompletionBody()
     expect(sentBody.tools[0].type).toBe('function')
     expect(sentBody.tools[0].function.name).toBe('get_weather')
     expect(sentBody.tool_choice).toBe('auto')

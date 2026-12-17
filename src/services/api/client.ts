@@ -37,6 +37,7 @@ import {
 } from '../../utils/envUtils.js'
 import { createCodexFetch } from './codex-fetch-adapter.js'
 import { createOpenAICompatibleFetch } from './openai-compatible-fetch-adapter.js'
+import { getOpenAICompatibleEndpoint } from './openai-compatible/serverModels.js'
 
 /**
  * Environment variables for different client types:
@@ -323,14 +324,8 @@ export async function getAnthropicClient({
 
   // ── OpenAI-compatible provider (DeepSeek/GLM/vLLM/LiteLLM etc.) ─────────────
   if (getAPIProvider() === 'openaiCompatible') {
-    const openAIKey =
-      process.env.OPENAI_API_KEY ||
-      process.env.DEEPSEEK_API_KEY ||
-      process.env.GLM_API_KEY
-
-    const openAIBaseUrl =
-      process.env.OPENAI_BASE_URL ||
-      process.env.ANTHROPIC_BASE_URL
+    const { apiKey: openAIKey, baseUrl: openAIBaseUrl } =
+      getOpenAICompatibleEndpoint()
 
     if (!openAIKey) {
       throw new Error(

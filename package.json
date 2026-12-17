@@ -19,7 +19,7 @@
     "build:linux-x64-musl": "bun run ./scripts/build.ts --bun-target=bun-linux-x64-musl-baseline",
     "build:linux-arm64-musl": "bun run ./scripts/build.ts --bun-target=bun-linux-arm64-musl",
     "dev": "bun run ./src/entrypoints/cli.tsx",
-    "test:adapter": "bun test src/services/api/openai-compatible-fetch-adapter.test.ts src/services/api/openai-compatible-fetch-adapter.simulation.test.ts"
+    "test:adapter": "bun test src/services/api/openai-compatible-fetch-adapter.test.ts src/services/api/openai-compatible-fetch-adapter.simulation.test.ts src/services/api/openai-compatible-vllm.test.ts"
   },
   "dependencies": {
     "@alcalzone/ansi-tokenize": "^0.3.0",

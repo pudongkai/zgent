@@ -4,6 +4,10 @@ import {
   openAICompletionToAnthropicMessage,
 } from './openai-compatible/nonStream.js'
 import { anthropicToOpenAIRequest } from './openai-compatible/request.js'
+import {
+  probeServerModels,
+  type ServerModels,
+} from './openai-compatible/serverModels.js'
 import { createAnthropicStreamFromOpenAI } from './openai-compatible/stream.js'
 
 export {
@@ -15,6 +19,10 @@ export {
 const CHARS_PER_TOKEN = 4
 /** Rough per-attachment cost; base64 length says little about image tokens. */
 const ATTACHMENT_TOKENS = 1600
+/** Headroom for the error of the local input estimate when capping max_tokens. */
+const CONTEXT_SAFETY_MARGIN = 1024
+/** Below this the cap is skipped; the server's overflow error drives the retry. */
+const MIN_CAPPED_MAX_TOKENS = 1024
 
 function readAnthropicBody(init?: RequestInit): Record<string, unknown> {
   if (typeof init?.body !== 'string') return {}
@@ -83,11 +91,37 @@ function streamResponse(
   })
 }
 
+function modelNotServedResponse(model: string, served: ServerModels): Response {
+  const available = [...served.contextLengths.keys()].join(', ')
+  const message = `model "${model}" is not served by this endpoint (available: ${available}). Set OPENAI_DEFAULT_MODEL / OPENAI_DEFAULT_REASONING_MODEL / OPENAI_DEFAULT_FAST_MODEL to a served model name.`
+  return buildAnthropicErrorResponse(404, JSON.stringify({ error: { message } }))
+}
+
+/**
+ * Keeps input + max_tokens within the server's context length so a 32K
+ * deployment does not reject the default output budget outright.
+ */
+export function capMaxTokens(
+  openAIBody: Record<string, unknown>,
+  anthropicBody: Record<string, unknown>,
+  contextLength: number,
+): void {
+  const maxTokens = openAIBody.max_tokens
+  if (typeof maxTokens !== 'number') return
+  const available =
+    contextLength - estimateInputTokens(anthropicBody) - CONTEXT_SAFETY_MARGIN
+  if (available >= MIN_CAPPED_MAX_TOKENS && maxTokens > available) {
+    openAIBody.max_tokens = available
+  }
+}
+
 export function createOpenAICompatibleFetch(params: {
   apiKey: string
   baseUrl: string
 }): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
   const endpoint = `${params.baseUrl.replace(/\/$/, '')}/chat/completions`
+  // Started here so it overlaps with startup instead of delaying the first request.
+  const served = probeServerModels(params.baseUrl, params.apiKey)
 
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const path = pathnameOf(input instanceof Request ? input.url : String(input))
@@ -102,6 +136,13 @@ export function createOpenAICompatibleFetch(params: {
     const openAIBody = anthropicToOpenAIRequest(anthropicBody)
     const model = String(openAIBody.model || 'unknown')
     const stream = openAIBody.stream === true
+
+    const servedModels = await served
+    if (servedModels) {
+      const contextLength = servedModels.contextLengths.get(model)
+      if (contextLength === undefined) return modelNotServedResponse(model, servedModels)
+      capMaxTokens(openAIBody, anthropicBody, contextLength)
+    }
 
     const response = await globalThis.fetch(endpoint, {
       method: 'POST',

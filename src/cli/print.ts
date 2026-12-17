@@ -281,6 +281,7 @@ import { modelSupportsAdaptiveThinking } from 'src/utils/thinking.js'
 import { modelSupportsAutoMode } from 'src/utils/betas.js'
 import { ensureModelStringsInitialized } from 'src/utils/model/modelStrings.js'
 import { getUnknownModelContextWindowNotice } from 'src/utils/context.js'
+import { waitForServerContextLength } from 'src/services/api/openai-compatible/serverModels.js'
 import {
   getSessionId,
   setMainLoopModelOverride,
@@ -505,6 +506,7 @@ export async function runHeadless(
 
   // There is no React tree in headless mode, so report the assumed window
   // directly instead of through the notification queue.
+  await waitForServerContextLength()
   const contextWindowNotice = getUnknownModelContextWindowNotice(
     getMainLoopModel(),
   )
