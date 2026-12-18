@@ -12,7 +12,7 @@ export const REPL_TOOL_NAME = 'REPL'
 
 /**
  * REPL mode is default-on for ants in the interactive CLI (opt out with
- * ZGENT_REPL=0). The legacy CLAUDE_REPL_MODE=1 also forces it on.
+ * ZGENT_REPL=0). The legacy ZGENT_REPL_MODE=1 also forces it on.
  *
  * SDK entrypoints (sdk-ts, sdk-py, sdk-cli) are NOT defaulted on — SDK
  * consumers script direct tool calls (Bash, Read, etc.) and REPL mode
@@ -22,7 +22,7 @@ export const REPL_TOOL_NAME = 'REPL'
  */
 export function isReplModeEnabled(): boolean {
   if (isEnvDefinedFalsy(process.env.ZGENT_REPL)) return false
-  if (isEnvTruthy(process.env.CLAUDE_REPL_MODE)) return true
+  if (isEnvTruthy(process.env.ZGENT_REPL_MODE)) return true
   return (
     process.env.USER_TYPE === 'ant' &&
     process.env.ZGENT_ENTRYPOINT === 'cli'

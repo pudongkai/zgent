@@ -24,7 +24,7 @@ x-base: &base
     - AWS_REGION=${AWS_REGION:-us-east-1}
     - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
     - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
-    - CLAUDE_CONFIG_DIR=/config
+    - ZGENT_CONFIG_DIR=/config
   volumes:
     - ${WORKSPACE:-.}:/workspace
     - zgent-config:/config

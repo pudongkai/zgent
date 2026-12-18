@@ -6,7 +6,7 @@ import { AGENT_TOOL_NAME } from '../tools/AgentTool/constants.js';
 import { getClaudeConfigHomeDir } from '../utils/envUtils.js';
 
 // Permission rule for the active settings file: `~/` for paths under home,
-// `//` (filesystem root) otherwise, so CLAUDE_CONFIG_DIR is honored.
+// `//` (filesystem root) otherwise, so ZGENT_CONFIG_DIR is honored.
 function settingsEditRule(): string {
   const settingsPath = join(getClaudeConfigHomeDir(), 'settings.json');
   const rel = relative(homedir(), settingsPath);

@@ -2,7 +2,7 @@ import { join } from 'path'
 import { getClaudeConfigHomeDir } from '../../../utils/envUtils.js'
 import type { BuiltInAgentDefinition } from '../loadAgentsDir.js'
 
-// The config dir is resolved at call time so CLAUDE_CONFIG_DIR overrides are
+// The config dir is resolved at call time so ZGENT_CONFIG_DIR overrides are
 // honored; ~/.claude belongs to a separate Zgent install and must not be
 // treated as this tool's settings.
 function buildStatuslineSystemPrompt(configDir: string): string {

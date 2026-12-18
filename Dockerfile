@@ -51,7 +51,7 @@ COPY docker/entrypoint.sh /usr/local/bin/zgent-entrypoint
 RUN chmod +x /usr/local/bin/zgent-entrypoint
 
 # Config lives in a mounted volume instead of the default ~/.zgent
-ENV CLAUDE_CONFIG_DIR=/config
+ENV ZGENT_CONFIG_DIR=/config
 ENV TERM=xterm-256color
 # Mark as sandbox so --dangerously-skip-permissions works when running as root
 ENV IS_SANDBOX=1

@@ -33,7 +33,7 @@ spec:
           args: {{ toJson .Values.args }}
           {{- end }}
           env:
-            - name: CLAUDE_CONFIG_DIR
+            - name: ZGENT_CONFIG_DIR
               value: /config
             - name: TERM
               value: xterm-256color

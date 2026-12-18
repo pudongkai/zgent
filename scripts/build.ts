@@ -31,7 +31,7 @@ Options:
 
 Notes:
   The output is one file; copy it to a machine with the same OS/CPU and run it.
-  Config lives in ~/.zgent (override with CLAUDE_CONFIG_DIR).
+  Config lives in ~/.zgent (override with ZGENT_CONFIG_DIR).
   RIPGREP_BINARY=<path> overrides the ripgrep binary that gets embedded.
 `
 

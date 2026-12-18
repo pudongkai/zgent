@@ -65,7 +65,7 @@ zgent -p "summarise this repo"              # one-shot
 
 - `~/.zgent/` — config directory (settings, sessions, history, plugins). Put
   `settings.json` (model, endpoint, API key in `env`) here. Override the
-  location with `CLAUDE_CONFIG_DIR`.
+  location with `ZGENT_CONFIG_DIR`.
 - `~/.zgent/vendor/ripgrep/rg-<hash>/rg` — ripgrep embedded in the executable,
   extracted on first use because the OS cannot execute files inside the
   binary. The directory name changes when the bundled ripgrep changes, so
